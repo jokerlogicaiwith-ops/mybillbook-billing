@@ -23,13 +23,14 @@ import {
   ChevronUp, 
   Lock, 
   Sparkles,
-  ExternalLink
+  ExternalLink,
+  ArrowLeft
 } from 'lucide-react';
 
 /* ========================================================================= */
 /* 1. PRINT SETTINGS VIEW */
 /* ========================================================================= */
-export function PrintSettingsView({ company }) {
+export function PrintSettingsView({ company, onBack }) {
   const [printerType, setPrinterType] = useState('regular'); // 'regular' or 'thermal'
   const [paperSize, setPaperSize] = useState('A4');
   const [thermalWidth, setThermalWidth] = useState('3inch');
@@ -53,24 +54,37 @@ export function PrintSettingsView({ company }) {
 
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-[#f8fafc]">
-      <div className="bg-white border-b border-slate-200 px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-xl font-bold text-slate-800 tracking-tight">Print Settings</h1>
-            <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-sm">New</span>
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
+        <div className="flex items-center space-x-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="md:hidden p-1.5 -ml-1 text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition flex items-center space-x-1"
+              title="Back to Settings"
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+              <span className="text-xs font-bold">Settings</span>
+            </button>
+          )}
+          <div>
+            <div className="flex items-center space-x-2">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Print Settings</h1>
+              <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-sm">New</span>
+            </div>
+            <p className="text-[11px] sm:text-xs text-slate-400 font-medium hidden sm:block mt-0.5">Configure Thermal and Regular A4/A5 printer preferences and copies</p>
           </div>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">Configure Thermal and Regular A4/A5 printer preferences and copies</p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2 sm:space-x-3">
           {saved && (
             <span className="text-xs font-bold text-emerald-600 flex items-center space-x-1">
               <CheckCircle2 className="w-4 h-4" />
-              <span>Saved!</span>
+              <span className="hidden sm:inline">Saved!</span>
             </span>
           )}
           <button
             onClick={handleSave}
-            className="px-6 py-2 bg-[#5c5be5] hover:bg-[#4a49c9] text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer flex items-center space-x-1.5"
+            className="px-4 sm:px-6 py-2 bg-[#5c5be5] hover:bg-[#4a49c9] text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer flex items-center space-x-1.5"
           >
             <Save className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Save Settings</span>
@@ -78,7 +92,7 @@ export function PrintSettingsView({ company }) {
         </div>
       </div>
 
-      <div className="p-8 max-w-4xl mx-auto w-full space-y-6">
+      <div className="p-4 sm:p-8 max-w-4xl mx-auto w-full space-y-6">
         {/* Printer Type Selector */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900">1. Select Default Printer Type</h2>
@@ -203,7 +217,7 @@ export function PrintSettingsView({ company }) {
 /* ========================================================================= */
 /* 2. REMINDERS SETTINGS VIEW */
 /* ========================================================================= */
-export function RemindersSettingsView({ company }) {
+export function RemindersSettingsView({ company, onBack }) {
   const [reminderRules, setReminderRules] = useState([
     { id: 1, title: '3 Days Before Due Date', desc: 'Send gentle upcoming payment reminder', active: true, channel: 'WhatsApp & SMS' },
     { id: 2, title: 'On Due Date', desc: 'Send invoice due today alert with payment link', active: true, channel: 'WhatsApp' },
@@ -223,21 +237,34 @@ export function RemindersSettingsView({ company }) {
 
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-[#f8fafc]">
-      <div className="bg-white border-b border-slate-200 px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800 tracking-tight">Payment Reminders Automation</h1>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">Automate WhatsApp & SMS reminders to collect outstanding dues 3x faster</p>
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
+        <div className="flex items-center space-x-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="md:hidden p-1.5 -ml-1 text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition flex items-center space-x-1"
+              title="Back to Settings"
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+              <span className="text-xs font-bold">Settings</span>
+            </button>
+          )}
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Payment Reminders</h1>
+            <p className="text-[11px] sm:text-xs text-slate-400 font-medium hidden sm:block mt-0.5">Automate WhatsApp & SMS reminders to collect outstanding dues 3x faster</p>
+          </div>
         </div>
         <button
           onClick={handleSendTest}
-          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
+          className="px-3 sm:px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
         >
           <Send className="w-3.5 h-3.5" />
-          <span>{testSent ? 'Test WhatsApp Sent!' : 'Send Test WhatsApp Reminder'}</span>
+          <span>{testSent ? 'Sent!' : 'Send Test WhatsApp'}</span>
         </button>
       </div>
 
-      <div className="p-8 max-w-4xl mx-auto w-full space-y-6">
+      <div className="p-4 sm:p-8 max-w-4xl mx-auto w-full space-y-6">
         {/* Rules Grid */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900">Automated Reminder Schedules</h2>
@@ -289,7 +316,7 @@ export function RemindersSettingsView({ company }) {
 /* ========================================================================= */
 /* 3. CA REPORTS SHARING VIEW */
 /* ========================================================================= */
-export function CaReportsSettingsView({ company }) {
+export function CaReportsSettingsView({ company, onBack }) {
   const [caEmail, setCaEmail] = useState('ca.associates.bihar@gmail.com');
   const [inviteSent, setInviteSent] = useState(false);
 
@@ -304,24 +331,37 @@ export function CaReportsSettingsView({ company }) {
 
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-[#f8fafc]">
-      <div className="bg-white border-b border-slate-200 px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800 tracking-tight">CA Reports Sharing & GST Filing</h1>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">Share all tax reports and books of accounts directly with your Chartered Accountant</p>
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
+        <div className="flex items-center space-x-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="md:hidden p-1.5 -ml-1 text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition flex items-center space-x-1"
+              title="Back to Settings"
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+              <span className="text-xs font-bold">Settings</span>
+            </button>
+          )}
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">CA Reports Sharing</h1>
+            <p className="text-[11px] sm:text-xs text-slate-400 font-medium hidden sm:block mt-0.5">Share all tax reports and books of accounts directly with your Chartered Accountant</p>
+          </div>
         </div>
         <button
           onClick={() => {
             setInviteSent(true);
             setTimeout(() => setInviteSent(false), 3000);
           }}
-          className="px-5 py-2 bg-[#5c5be5] hover:bg-[#4a49c9] text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
+          className="px-3 sm:px-5 py-2 bg-[#5c5be5] hover:bg-[#4a49c9] text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center space-x-1.5 cursor-pointer"
         >
           <Share2 className="w-3.5 h-3.5" />
-          <span>{inviteSent ? 'Invite Sent to CA!' : 'Send Direct Access to CA'}</span>
+          <span>{inviteSent ? 'Invite Sent!' : 'Share with CA'}</span>
         </button>
       </div>
 
-      <div className="p-8 max-w-4xl mx-auto w-full space-y-6">
+      <div className="p-4 sm:p-8 max-w-4xl mx-auto w-full space-y-6">
         {/* CA Profile Box */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900">Your Appointed Chartered Accountant (C.A.)</h2>
@@ -374,21 +414,34 @@ export function CaReportsSettingsView({ company }) {
 /* ========================================================================= */
 /* 4. PRICING VIEW */
 /* ========================================================================= */
-export function PricingSettingsView() {
+export function PricingSettingsView({ onBack }) {
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-[#f8fafc]">
-      <div className="bg-white border-b border-slate-200 px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800 tracking-tight">Subscription Plans & Pricing</h1>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">Choose the plan that suits your business growth</p>
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sticky top-0 z-20 shadow-2xs">
+        <div className="flex items-center space-x-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="md:hidden p-1.5 -ml-1 text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition flex items-center space-x-1"
+              title="Back to Settings"
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+              <span className="text-xs font-bold">Settings</span>
+            </button>
+          )}
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Subscription Plans & Pricing</h1>
+            <p className="text-[11px] sm:text-xs text-slate-400 font-medium hidden sm:block mt-0.5">Choose the plan that suits your business growth</p>
+          </div>
         </div>
-        <div className="flex items-center space-x-2 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold">
-          <Crown className="w-4 h-4 text-amber-500 fill-amber-500" />
+        <div className="flex items-center space-x-2 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold w-fit">
+          <Crown className="w-4 h-4 text-amber-500 fill-amber-500 shrink-0" />
           <span>Active Plan: Platinum Enterprise (Valid till Dec 2027)</span>
         </div>
       </div>
 
-      <div className="p-8 max-w-5xl mx-auto w-full space-y-8">
+      <div className="p-4 sm:p-8 max-w-5xl mx-auto w-full space-y-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Silver Plan */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-5 flex flex-col">
@@ -467,7 +520,7 @@ export function PricingSettingsView() {
 /* ========================================================================= */
 /* 5. REFER & EARN VIEW */
 /* ========================================================================= */
-export function ReferEarnSettingsView() {
+export function ReferEarnSettingsView({ onBack }) {
   const [copied, setCopied] = useState(false);
   const referralCode = 'VSRM2026';
 
@@ -479,38 +532,51 @@ export function ReferEarnSettingsView() {
 
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-[#f8fafc]">
-      <div className="bg-white border-b border-slate-200 px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800 tracking-tight">Refer & Earn Rewards</h1>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">Invite fellow business owners and earn ₹500 cashback for every referral</p>
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
+        <div className="flex items-center space-x-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="md:hidden p-1.5 -ml-1 text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition flex items-center space-x-1"
+              title="Back to Settings"
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+              <span className="text-xs font-bold">Settings</span>
+            </button>
+          )}
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Refer & Earn Rewards</h1>
+            <p className="text-[11px] sm:text-xs text-slate-400 font-medium hidden sm:block mt-0.5">Invite fellow business owners and earn ₹500 cashback for every referral</p>
+          </div>
         </div>
       </div>
 
-      <div className="p-8 max-w-4xl mx-auto w-full space-y-6">
+      <div className="p-4 sm:p-8 max-w-4xl mx-auto w-full space-y-6">
         {/* Banner */}
-        <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="space-y-2">
             <span className="px-3 py-1 bg-white/20 text-white rounded-full text-xs font-bold">Partner Program</span>
-            <h2 className="text-2xl font-black">Earn ₹500 + 30 Days Free!</h2>
+            <h2 className="text-xl sm:text-2xl font-black">Earn ₹500 + 30 Days Free!</h2>
             <p className="text-xs text-blue-100 max-w-md leading-relaxed">
               When your invited friends join MyBillBook and create their first GST invoice, you both get instant wallet rewards and subscription extensions.
             </p>
           </div>
-          <div className="w-20 h-20 bg-white/10 rounded-2xl flex items-center justify-center shrink-0">
-            <Gift className="w-12 h-12 text-white" />
+          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white/10 rounded-2xl flex items-center justify-center shrink-0">
+            <Gift className="w-10 h-10 sm:w-12 sm:h-12 text-white" />
           </div>
         </div>
 
         {/* Referral Code Box */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
           <h3 className="text-sm font-bold text-slate-900">Your Exclusive Referral Code</h3>
-          <div className="flex items-center space-x-4">
-            <div className="px-6 py-3 bg-slate-50 border-2 border-dashed border-[#5c5be5] rounded-xl text-lg font-black font-mono tracking-widest text-[#5c5be5]">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="px-5 py-2.5 bg-slate-50 border-2 border-dashed border-[#5c5be5] rounded-xl text-base sm:text-lg font-black font-mono tracking-widest text-[#5c5be5]">
               {referralCode}
             </div>
             <button
               onClick={handleCopy}
-              className="px-5 py-3 bg-[#5c5be5] hover:bg-[#4a49c9] text-white text-xs font-bold rounded-xl transition flex items-center space-x-1.5 cursor-pointer shadow-xs"
+              className="px-4 py-2.5 bg-[#5c5be5] hover:bg-[#4a49c9] text-white text-xs font-bold rounded-xl transition flex items-center space-x-1.5 cursor-pointer shadow-xs"
             >
               <Copy className="w-4 h-4" />
               <span>{copied ? 'Code Copied!' : 'Copy Code'}</span>
@@ -519,7 +585,7 @@ export function ReferEarnSettingsView() {
               href={`https://api.whatsapp.com/send?text=Start%20billing%20with%20MyBillBook%20and%20use%20my%20referral%20code%20${referralCode}%20for%20a%20special%20discount:%20https://vsrm.shop`}
               target="_blank"
               rel="noreferrer"
-              className="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shadow-xs"
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition flex items-center space-x-1.5 shadow-xs"
             >
               <Send className="w-4 h-4" />
               <span>Share on WhatsApp</span>
@@ -534,17 +600,30 @@ export function ReferEarnSettingsView() {
 /* ========================================================================= */
 /* 6. HELP AND SUPPORT VIEW */
 /* ========================================================================= */
-export function HelpSupportSettingsView() {
+export function HelpSupportSettingsView({ onBack }) {
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-[#f8fafc]">
-      <div className="bg-white border-b border-slate-200 px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800 tracking-tight">Help & Customer Support</h1>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">24x7 Dedicated assistance for billing, GST, hardware and e-way bill inquiries</p>
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
+        <div className="flex items-center space-x-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="md:hidden p-1.5 -ml-1 text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition flex items-center space-x-1"
+              title="Back to Settings"
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+              <span className="text-xs font-bold">Settings</span>
+            </button>
+          )}
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Help & Customer Support</h1>
+            <p className="text-[11px] sm:text-xs text-slate-400 font-medium hidden sm:block mt-0.5">24x7 Dedicated assistance for billing, GST, hardware and e-way bill inquiries</p>
+          </div>
         </div>
       </div>
 
-      <div className="p-8 max-w-4xl mx-auto w-full space-y-6">
+      <div className="p-4 sm:p-8 max-w-4xl mx-auto w-full space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-3">
             <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
@@ -588,7 +667,7 @@ export function HelpSupportSettingsView() {
         {/* Video Tutorial Guides */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900">Training & Video Tutorials</h2>
-          <div className="grid grid-cols-2 gap-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div className="p-3.5 rounded-xl border border-slate-200 hover:border-slate-300 transition flex items-center space-x-3 cursor-pointer">
               <div className="w-8 h-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
                 <Play className="w-4 h-4 fill-red-600" />
@@ -618,17 +697,30 @@ export function HelpSupportSettingsView() {
 /* ========================================================================= */
 /* 7. ACCOUNT PROFILE VIEW */
 /* ========================================================================= */
-export function AccountSettingsView({ company }) {
+export function AccountSettingsView({ company, onBack }) {
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-[#f8fafc]">
-      <div className="bg-white border-b border-slate-200 px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800 tracking-tight">Account Profile & Security</h1>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">Manage your personal credentials, phone number and login security</p>
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
+        <div className="flex items-center space-x-2">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="md:hidden p-1.5 -ml-1 text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition flex items-center space-x-1"
+              title="Back to Settings"
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+              <span className="text-xs font-bold">Settings</span>
+            </button>
+          )}
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Account Profile & Security</h1>
+            <p className="text-[11px] sm:text-xs text-slate-400 font-medium hidden sm:block mt-0.5">Manage your personal credentials, phone number and login security</p>
+          </div>
         </div>
       </div>
 
-      <div className="p-8 max-w-4xl mx-auto w-full space-y-6">
+      <div className="p-4 sm:p-8 max-w-4xl mx-auto w-full space-y-6">
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900">Owner Information</h2>
           <div className="grid grid-cols-2 gap-4 text-xs">

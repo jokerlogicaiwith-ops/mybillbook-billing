@@ -16,13 +16,15 @@ import {
   QrCode, 
   CheckCircle2, 
   Building2, 
-  HelpCircle 
+  HelpCircle,
+  ArrowLeft
 } from 'lucide-react';
 
-export default function InvoiceSettingsView({ company, onBackToDashboard }) {
+export default function InvoiceSettingsView({ company, onBackToDashboard, onBack }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [mobileTab, setMobileTab] = useState('settings'); // 'settings' or 'preview'
 
   // Theme selection
   const [themeMode, setThemeMode] = useState('themes'); // 'themes' or 'custom'
@@ -236,17 +238,31 @@ export default function InvoiceSettingsView({ company, onBackToDashboard }) {
     <div className="flex-1 flex flex-col min-h-screen bg-[#f8fafc]">
       
       {/* Top Header matching Screenshot */}
-      <div className="bg-white border-b border-slate-200 px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800 tracking-tight">Invoice Settings</h1>
-          <p className="text-xs text-slate-400 font-medium mt-0.5">Customize your invoice appearance, theme, colors, and bill fields</p>
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+        <div className="flex items-center space-x-2 sm:space-x-3">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="md:hidden p-1.5 -ml-1 text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition flex items-center space-x-1"
+              title="Back to Settings"
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+              <span className="text-xs font-bold">Settings</span>
+            </button>
+          )}
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">Invoice Settings</h1>
+            <p className="text-[11px] sm:text-xs text-slate-400 font-medium hidden sm:block mt-0.5">Customize your invoice appearance, theme, colors, and bill fields</p>
+          </div>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2 sm:space-x-3">
           {savedSuccess && (
-            <div className="flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg border border-emerald-200 animate-in fade-in duration-200">
+            <div className="flex items-center space-x-1.5 px-2.5 sm:px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg border border-emerald-200 animate-in fade-in duration-200">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>Saved Successfully!</span>
+              <span className="hidden sm:inline">Saved Successfully!</span>
+              <span className="sm:hidden">Saved!</span>
             </div>
           )}
 
@@ -254,7 +270,7 @@ export default function InvoiceSettingsView({ company, onBackToDashboard }) {
             type="button"
             onClick={handleSaveChanges}
             disabled={saving}
-            className={`px-6 py-2 bg-[#5c5be5] hover:bg-[#4a49c9] text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer flex items-center space-x-1.5 ${
+            className={`px-4 sm:px-6 py-2 bg-[#5c5be5] hover:bg-[#4a49c9] text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer flex items-center space-x-1.5 ${
               saving ? 'opacity-70 cursor-wait' : ''
             }`}
           >
@@ -270,13 +286,43 @@ export default function InvoiceSettingsView({ company, onBackToDashboard }) {
         </div>
       </div>
 
+      {/* Mobile view switcher: Settings & Options vs Live Bill Preview */}
+      <div className="lg:hidden bg-white border-b border-slate-200 px-4 py-2 sticky top-[57px] z-20 shadow-2xs">
+        <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+          <button
+            type="button"
+            onClick={() => setMobileTab('settings')}
+            className={`py-2 text-xs font-bold rounded-lg transition flex items-center justify-center space-x-1.5 ${
+              mobileTab === 'settings'
+                ? 'bg-white text-[#5c5be5] shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Sliders className="w-3.5 h-3.5" />
+            <span>Invoice Options</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab('preview')}
+            className={`py-2 text-xs font-bold rounded-lg transition flex items-center justify-center space-x-1.5 ${
+              mobileTab === 'preview'
+                ? 'bg-white text-[#5c5be5] shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>Live Bill Preview</span>
+          </button>
+        </div>
+      </div>
+
       {/* Main Workspace: Left Center Canvas (Invoice Preview) + Right Side Settings Panel */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         
         {/* ========================================================================= */}
         {/* CENTER: Live Interactive A4 Invoice Preview */}
         {/* ========================================================================= */}
-        <div className="flex-1 overflow-y-auto p-6 flex flex-col items-center justify-start bg-[#f1f5f9]/70">
+        <div className={`${mobileTab === 'preview' ? 'flex' : 'hidden lg:flex'} flex-1 overflow-y-auto p-3 sm:p-6 flex-col items-center justify-start bg-[#f1f5f9]/70`}>
           
           <div className="w-full max-w-3xl mb-3 flex items-center justify-between px-2 text-xs text-slate-500 font-medium">
             <div className="flex items-center space-x-2">
@@ -291,14 +337,15 @@ export default function InvoiceSettingsView({ company, onBackToDashboard }) {
           </div>
 
           {/* Rendered Invoice Paper */}
-          <div 
-            className={`w-full max-w-3xl bg-white rounded-lg shadow-xl border overflow-hidden transition-all duration-200 ${
-              selectedTheme === 'Luxury' 
-                ? 'border-amber-400/60 ring-4 ring-amber-100/50' 
-                : 'border-slate-200'
-            }`}
-            style={{ minHeight: '800px' }}
-          >
+          <div className="w-full overflow-x-auto flex justify-center pb-8">
+            <div 
+              className={`w-full max-w-3xl min-w-[640px] sm:min-w-0 bg-white rounded-lg shadow-xl border overflow-hidden transition-all duration-200 ${
+                selectedTheme === 'Luxury' 
+                  ? 'border-amber-400/60 ring-4 ring-amber-100/50' 
+                  : 'border-slate-200'
+              }`}
+              style={{ minHeight: '800px' }}
+            >
             {/* Top decorative color bar */}
             <div className="h-2.5 w-full" style={{ backgroundColor: selectedColor }} />
 
@@ -584,12 +631,13 @@ export default function InvoiceSettingsView({ company, onBackToDashboard }) {
 
             </div>
           </div>
+          </div>
         </div>
 
         {/* ========================================================================= */}
         {/* RIGHT: Dedicated Settings & Theme Options matching Screenshot 1 & 2 */}
         {/* ========================================================================= */}
-        <div className="w-full lg:w-96 bg-white border-l border-slate-200 overflow-y-auto select-none p-5 space-y-6 shrink-0 shadow-sm">
+        <div className={`${mobileTab === 'settings' ? 'block' : 'hidden lg:block'} w-full lg:w-96 bg-white border-l border-slate-200 overflow-y-auto select-none p-4 sm:p-5 space-y-6 shrink-0 shadow-sm`}>
           
           {/* 1. ThemeStore Festive Carousel matching Screenshot 1 */}
           <div className="space-y-3">

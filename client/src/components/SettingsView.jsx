@@ -14,6 +14,7 @@ import {
   Plus, 
   ExternalLink,
   ChevronDown,
+  ChevronRight,
   ArrowLeft,
   User,
   FileText,
@@ -76,6 +77,7 @@ export default function SettingsView({
   const [activeDetailKey, setActiveDetailKey] = useState('Website');
   const [activeDetailVal, setActiveDetailVal] = useState('vsrm.shop');
   const [activeSettingsMenu, setActiveSettingsMenu] = useState('manage-business');
+  const [mobileShowDetail, setMobileShowDetail] = useState(false);
 
   // Multi-company switcher states
   const [companiesList, setCompaniesList] = useState([]);
@@ -238,26 +240,26 @@ export default function SettingsView({
   ];
 
   const settingsNavItems = [
-    { id: 'account', label: 'Account', icon: User },
-    { id: 'manage-business', label: 'Manage Business', icon: Building2 },
-    { id: 'invoice-settings', label: 'Invoice Settings', icon: FileText },
-    { id: 'print-settings', label: 'Print Settings', icon: Printer, isNew: true },
-    { id: 'manage-users', label: 'Manage Users', icon: Users, tabLink: 'staff' },
-    { id: 'reminders', label: 'Reminders', icon: Bell },
-    { id: 'ca-reports', label: 'CA Reports Sharing', icon: Share2 },
-    { id: 'pricing', label: 'Pricing', icon: Crown },
-    { id: 'refer-earn', label: 'Refer & Earn', icon: Gift },
-    { id: 'help-support', label: 'Help And Support', icon: HelpCircle },
-    { id: 'logout', label: 'Logout', icon: LogOut, isDanger: true }
+    { id: 'account', label: 'Account', desc: 'Login details & security', icon: User },
+    { id: 'manage-business', label: 'Manage Business', desc: 'Company, GSTIN, Address, Logo', icon: Building2 },
+    { id: 'invoice-settings', label: 'Invoice Settings', desc: 'Themes, colors & bill fields', icon: FileText },
+    { id: 'print-settings', label: 'Print Settings', desc: 'Thermal & regular printer setup', icon: Printer, isNew: true },
+    { id: 'manage-users', label: 'Manage Users', desc: 'Staff roles & permissions', icon: Users, tabLink: 'staff' },
+    { id: 'reminders', label: 'Reminders', desc: 'Auto WhatsApp & SMS reminders', icon: Bell },
+    { id: 'ca-reports', label: 'CA Reports Sharing', desc: 'Direct tax reports sharing with CA', icon: Share2 },
+    { id: 'pricing', label: 'Pricing', desc: 'Subscription plans & renewal', icon: Crown },
+    { id: 'refer-earn', label: 'Refer & Earn', desc: 'Invite businesses & get ₹500 rewards', icon: Gift },
+    { id: 'help-support', label: 'Help And Support', desc: '24x7 Support helpline & guides', icon: HelpCircle },
+    { id: 'logout', label: 'Logout', desc: 'Sign out from this session', icon: LogOut, isDanger: true }
   ];
 
   return (
-    <div className="flex min-h-screen bg-slate-50 font-sans">
+    <div className="flex flex-col md:flex-row min-h-screen bg-slate-50 font-sans">
       
       {/* ========================================================= */}
       {/* LEFT: Dedicated MyBillBook Settings Sidebar matching screenshot */}
       {/* ========================================================= */}
-      <aside className="w-64 bg-white border-r border-slate-200 flex flex-col shrink-0 select-none sticky top-0 h-screen z-20">
+      <aside className={`${mobileShowDetail ? 'hidden md:flex' : 'flex'} w-full md:w-64 bg-white border-r border-slate-200 flex-col shrink-0 select-none md:sticky md:top-0 md:h-screen z-20 min-h-screen md:min-h-0`}>
         
         {/* Business Profile Card with Dropdown Switcher */}
         <div className="p-4 border-b border-slate-200 relative">
@@ -374,9 +376,10 @@ export default function SettingsView({
                     onNavigateTab(item.tabLink);
                   } else {
                     setActiveSettingsMenu(item.id);
+                    setMobileShowDetail(true);
                   }
                 }}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors ${
+                className={`w-full flex items-center justify-between px-3 py-3 md:py-2.5 rounded-xl font-medium transition-colors ${
                   isSelected 
                     ? 'bg-[#eeeffe] text-[#5c5be5] font-bold shadow-2xs' 
                     : item.isDanger
@@ -385,14 +388,26 @@ export default function SettingsView({
                 }`}
               >
                 <div className="flex items-center space-x-3">
-                  <Icon className={`w-4 h-4 ${isSelected ? 'text-[#5c5be5]' : item.isDanger ? 'text-red-500' : 'text-slate-500'}`} />
-                  <span>{item.label}</span>
+                  <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-white text-[#5c5be5]' : 'bg-slate-100 text-slate-500'}`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="text-left">
+                    <span className="block font-semibold">{item.label}</span>
+                    {item.desc && (
+                      <span className="block text-[10px] text-slate-400 font-normal md:hidden">
+                        {item.desc}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                {item.isNew && (
-                  <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-sm">
-                    New
-                  </span>
-                )}
+                <div className="flex items-center space-x-1.5">
+                  {item.isNew && (
+                    <span className="px-1.5 py-0.2 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-sm">
+                      New
+                    </span>
+                  )}
+                  <ChevronRight className="w-4 h-4 text-slate-400 md:hidden" />
+                </div>
               </button>
             );
           })}
@@ -415,92 +430,94 @@ export default function SettingsView({
       {/* ========================================================= */}
       {/* RIGHT: Main Content Router based on activeSettingsMenu */}
       {/* ========================================================= */}
-      {activeSettingsMenu === 'invoice-settings' ? (
-        <InvoiceSettingsView company={company} onBackToDashboard={onBackToDashboard} />
-      ) : activeSettingsMenu === 'print-settings' ? (
-        <PrintSettingsView company={company} />
-      ) : activeSettingsMenu === 'reminders' ? (
-        <RemindersSettingsView company={company} />
-      ) : activeSettingsMenu === 'ca-reports' ? (
-        <CaReportsSettingsView company={company} />
-      ) : activeSettingsMenu === 'pricing' ? (
-        <PricingSettingsView />
-      ) : activeSettingsMenu === 'refer-earn' ? (
-        <ReferEarnSettingsView />
-      ) : activeSettingsMenu === 'help-support' ? (
-        <HelpSupportSettingsView />
-      ) : activeSettingsMenu === 'account' ? (
-        <AccountSettingsView company={company} />
-      ) : (
-        <div className="flex-1 flex flex-col min-h-screen overflow-x-hidden">
-        
-        {/* Top Header Bar matching Screenshot */}
-        <div className="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky top-0 z-10 shadow-2xs">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Business Settings</h1>
-            <p className="text-xs text-slate-500 font-medium">Edit your Company Settings And Information</p>
+      <main className={`${mobileShowDetail ? 'flex' : 'hidden md:flex'} flex-1 flex-col min-h-screen overflow-x-hidden`}>
+        {activeSettingsMenu === 'invoice-settings' ? (
+          <InvoiceSettingsView company={company} onBackToDashboard={onBackToDashboard} onBack={() => setMobileShowDetail(false)} />
+        ) : activeSettingsMenu === 'print-settings' ? (
+          <PrintSettingsView company={company} onBack={() => setMobileShowDetail(false)} />
+        ) : activeSettingsMenu === 'reminders' ? (
+          <RemindersSettingsView company={company} onBack={() => setMobileShowDetail(false)} />
+        ) : activeSettingsMenu === 'ca-reports' ? (
+          <CaReportsSettingsView company={company} onBack={() => setMobileShowDetail(false)} />
+        ) : activeSettingsMenu === 'pricing' ? (
+          <PricingSettingsView onBack={() => setMobileShowDetail(false)} />
+        ) : activeSettingsMenu === 'refer-earn' ? (
+          <ReferEarnSettingsView onBack={() => setMobileShowDetail(false)} />
+        ) : activeSettingsMenu === 'help-support' ? (
+          <HelpSupportSettingsView onBack={() => setMobileShowDetail(false)} />
+        ) : activeSettingsMenu === 'account' ? (
+          <AccountSettingsView company={company} onBack={() => setMobileShowDetail(false)} />
+        ) : (
+          <div className="flex-1 flex flex-col min-h-screen overflow-x-hidden">
+          
+          {/* Top Header Bar matching Screenshot */}
+          <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 sticky top-0 z-10 shadow-2xs">
+            <div className="flex items-center space-x-2">
+              <button
+                type="button"
+                onClick={() => setMobileShowDetail(false)}
+                className="md:hidden p-1.5 -ml-1 text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition flex items-center space-x-1"
+                title="Back to Settings"
+              >
+                <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
+                <span className="text-xs font-bold">Settings</span>
+              </button>
+              <div>
+                <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Business Settings</h1>
+                <p className="text-[11px] sm:text-xs text-slate-500 font-medium hidden sm:block">Edit your Company Settings And Information</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Create new business button matching Screenshot (Orange) */}
+              <button
+                type="button"
+                onClick={() => setIsCreateModalOpen(true)}
+                className="px-3 sm:px-4 py-2 bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-bold rounded-lg transition shadow-xs flex items-center space-x-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                <span className="hidden sm:inline">Create new business</span>
+                <span className="sm:hidden">New Business</span>
+              </button>
+
+              {/* Chat Support */}
+              <button
+                type="button"
+                onClick={() => alert('Support helpline: 8936863035')}
+                className="hidden sm:flex px-3 py-2 border border-blue-200 hover:bg-blue-50 text-blue-600 text-xs font-semibold rounded-lg transition items-center space-x-1.5"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>Chat Support</span>
+              </button>
+
+              {/* Cancel / Back */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.innerWidth < 768) {
+                    setMobileShowDetail(false);
+                  } else if (onBackToDashboard) {
+                    onBackToDashboard();
+                  } else {
+                    window.history.back();
+                  }
+                }}
+                className="px-3 sm:px-4 py-2 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg transition"
+              >
+                Back
+              </button>
+
+              {/* Save Changes (Purple) */}
+              <button
+                type="button"
+                onClick={handleSubmit}
+                className="px-4 sm:px-5 py-2 bg-[#5c5be5] hover:bg-[#4d4cc9] text-white text-xs font-bold rounded-lg transition shadow-xs flex items-center space-x-1.5"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>Save Changes</span>
+              </button>
+            </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Create new business button matching Screenshot (Orange) */}
-            <button
-              type="button"
-              onClick={() => setIsCreateModalOpen(true)}
-              className="px-4 py-2 bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-bold rounded-lg transition shadow-xs flex items-center space-x-1.5 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5 stroke-[3]" />
-              <span>Create new business</span>
-            </button>
-
-            {/* Keyboard shortcut icon */}
-            <button
-              type="button"
-              title="Shortcuts"
-              className="p-2 border border-slate-200 hover:bg-slate-100 text-slate-600 rounded-lg transition"
-            >
-              <Keyboard className="w-4 h-4" />
-            </button>
-
-            {/* Chat Support */}
-            <button
-              type="button"
-              onClick={() => alert('Support helpline: 8936863035')}
-              className="px-3 py-2 border border-blue-200 hover:bg-blue-50 text-blue-600 text-xs font-semibold rounded-lg transition flex items-center space-x-1.5"
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>Chat Support</span>
-            </button>
-
-            {/* Close Financial Year */}
-            <button
-              type="button"
-              onClick={() => alert('Financial Year currently active: 2026-2027')}
-              className="px-3 py-2 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg transition flex items-center space-x-1.5"
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Close Financial Year</span>
-            </button>
-
-            {/* Cancel */}
-            <button
-              type="button"
-              onClick={onBackToDashboard || (() => window.history.back())}
-              className="px-4 py-2 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg transition"
-            >
-              Cancel
-            </button>
-
-            {/* Save Changes (Purple) */}
-            <button
-              type="button"
-              onClick={handleSubmit}
-              className="px-5 py-2 bg-[#5c5be5] hover:bg-[#4d4cc9] text-white text-xs font-bold rounded-lg transition shadow-xs flex items-center space-x-1.5"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>Save Changes</span>
-            </button>
-          </div>
-        </div>
 
         {/* Notification Toast */}
         {saved && (
@@ -962,6 +979,7 @@ export default function SettingsView({
         </form>
       </div>
       )}
+      </main>
 
       {/* Create New Business Modal */}
       <CreateBusinessModal
