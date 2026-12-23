@@ -39,9 +39,9 @@ export default function SalesInvoicesView({
 }) {
   const [transactions, setTransactions] = useState([]);
   const [stats, setStats] = useState({
-    card1: { label: 'Total Sales', value: 3303846, format: 'currency' },
-    card2: { label: 'Paid', value: 213350, format: 'currency', color: 'text-emerald-600' },
-    card3: { label: 'Unpaid', value: 3090496, format: 'currency', color: 'text-red-600' },
+    card1: { label: 'Total Sales', value: 0, format: 'currency' },
+    card2: { label: 'Paid', value: 0, format: 'currency', color: 'text-emerald-600' },
+    card3: { label: 'Unpaid', value: 0, format: 'currency', color: 'text-red-600' },
     card4: { label: 'Cancelled', value: '-', format: 'raw' }
   });
   const [search, setSearch] = useState('');

@@ -11,6 +11,11 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Vary', 'x-company-id');
+  next();
+});
 
 // Direct APK Download routes for Android app
 app.get(['/vsrm-shop.apk', '/download-apk', '/download-app', '/app.apk'], (req, res) => {

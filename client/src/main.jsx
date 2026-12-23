@@ -7,7 +7,7 @@ import './index.css'
 const originalFetch = window.fetch;
 window.fetch = function (url, options = {}) {
   if (typeof url === 'string' && url.startsWith('/api')) {
-    const opts = options ? { ...options } : {};
+    const opts = options ? { cache: 'no-store', ...options } : { cache: 'no-store' };
     let activeCompanyId = null;
     try {
       activeCompanyId = localStorage.getItem('mybillbook_active_company_id');

@@ -94,7 +94,7 @@ export default function Dashboard({
         {/* Card 2 */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between hover:shadow-md transition">
           <div className="space-y-2">
-            <h4 className="font-bold text-slate-800 text-sm">Pending ₹{((dashboardData?.toCollect || 3096016) / 100000).toFixed(1)} Lakh stuck?</h4>
+            <h4 className="font-bold text-slate-800 text-sm">Pending ₹{((dashboardData?.toCollect ?? 0) / 100000).toFixed(1)} Lakh stuck?</h4>
             <p className="text-xs text-slate-500 leading-relaxed">
               Send automatic UPI payment reminders & QR bills to all of your parties for 2x faster recovery.
             </p>
@@ -165,7 +165,7 @@ export default function Dashboard({
               <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition" />
             </div>
             <div className="mt-3 text-2xl font-extrabold text-slate-900 tracking-tight">
-              {formatCurrency(dashboardData?.toCollect || 3096016)}
+              {formatCurrency(dashboardData?.toCollect ?? 0)}
             </div>
             <p className="mt-1 text-[11px] text-slate-400">Total receivables from customer accounts</p>
           </div>
@@ -183,7 +183,7 @@ export default function Dashboard({
               <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-red-500 transition" />
             </div>
             <div className="mt-3 text-2xl font-extrabold text-slate-900 tracking-tight">
-              {formatCurrency(dashboardData?.toPay || 2592460)}
+              {formatCurrency(dashboardData?.toPay ?? 0)}
             </div>
             <p className="mt-1 text-[11px] text-slate-400">Total pending payables to suppliers</p>
           </div>
@@ -201,7 +201,7 @@ export default function Dashboard({
               <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition" />
             </div>
             <div className="mt-3 text-2xl font-extrabold text-slate-900 tracking-tight">
-              {formatCurrency(dashboardData?.totalBank || 214805)}
+              {formatCurrency(dashboardData?.totalBank ?? 0)}
             </div>
             <p className="mt-1 text-[11px] text-slate-400">Liquid balance across all accounts</p>
           </div>
