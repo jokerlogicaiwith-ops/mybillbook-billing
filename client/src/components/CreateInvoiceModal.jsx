@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Plus, Trash2, Calculator, Check, ArrowRight, ArrowLeft, ScanLine, AlertTriangle, Sparkles, MapPin, Truck, RefreshCw, FileText } from 'lucide-react';
+import { X, Plus, Trash2, Calculator, Check, ArrowRight, ArrowLeft, ScanLine, AlertTriangle, Sparkles, MapPin, Truck, RefreshCw, FileText, Camera, QrCode } from 'lucide-react';
+import CameraScannerModal from './CameraScannerModal';
 
 export default function CreateInvoiceModal({ 
   isOpen, 
@@ -51,9 +52,11 @@ export default function CreateInvoiceModal({
   const [selectedSalesmanId, setSelectedSalesmanId] = useState('');
   const [selectedAccountantId, setSelectedAccountantId] = useState('');
 
-  // Barcode Scanner State
+  // Barcode Scanner & Price Mode State
   const [barcodeQuery, setBarcodeQuery] = useState('');
   const [scanFeedback, setScanFeedback] = useState(null);
+  const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
+  const [priceMode, setPriceMode] = useState('retail'); // 'retail' | 'wholesale'
   const barcodeInputRef = useRef(null);
 
   // Line items state
@@ -217,6 +220,41 @@ export default function CreateInvoiceModal({
     }
   };
 
+  const resolveItemRate = (found, qty = 1, mode = priceMode) => {
+    if (!found) return 0;
+    if (txnType === 'Purchase Bills') return parseFloat(found.purchase_price) || 0;
+    const wholesale = parseFloat(found.wholesale_price) || 0;
+    const minQty = parseFloat(found.min_wholesale_qty) || 0;
+    const sale = parseFloat(found.sale_price) || 0;
+    if (wholesale > 0 && (mode === 'wholesale' || (minQty > 0 && parseFloat(qty) >= minQty))) {
+      return wholesale;
+    }
+    return sale;
+  };
+
+  const handleTogglePriceMode = (newMode) => {
+    setPriceMode(newMode);
+    if (txnType === 'Purchase Bills') return;
+    const updated = items.map((row) => {
+      if (!row.item_id) return row;
+      const found = inventoryItems.find((i) => i.id === row.item_id);
+      if (!found) return row;
+      const nextRate = resolveItemRate(found, row.quantity, newMode);
+      const qty = parseFloat(row.quantity) || 0;
+      const disc = parseFloat(row.discount) || 0;
+      const taxRate = parseFloat(row.tax_rate) || 0;
+      const baseAmount = Math.max(0, qty * nextRate - disc);
+      const taxAmt = (baseAmount * taxRate) / 100;
+      return {
+        ...row,
+        rate: nextRate,
+        tax_amount: parseFloat(taxAmt.toFixed(2)),
+        total: parseFloat((baseAmount + taxAmt).toFixed(2))
+      };
+    });
+    setItems(updated);
+  };
+
   // Barcode Scan Handler - Auto adds item or increments qty
   const handleBarcodeProcess = (rawCode) => {
     const code = (rawCode || '').trim();
@@ -238,7 +276,6 @@ export default function CreateInvoiceModal({
 
     // Found item!
     playAudioFeedback(true);
-    const rate = txnType === 'Purchase Bills' ? found.purchase_price : found.sale_price;
 
     let updatedRows = [...items];
     const existingIdx = updatedRows.findIndex(it => it.item_id === found.id);
@@ -248,6 +285,7 @@ export default function CreateInvoiceModal({
       const currentQty = parseFloat(updatedRows[existingIdx].quantity) || 0;
       const newQty = currentQty + 1;
       updatedRows[existingIdx].quantity = newQty;
+      updatedRows[existingIdx].rate = resolveItemRate(found, newQty);
       recalculateRow(updatedRows, existingIdx);
       setScanFeedback({ 
         type: 'success', 
@@ -255,6 +293,7 @@ export default function CreateInvoiceModal({
       });
     } else {
       // Not yet in invoice: place in empty row or append new row
+      const rate = resolveItemRate(found, 1);
       const emptyIdx = updatedRows.findIndex(it => !it.item_id && !it.item_name);
       const newRow = {
         item_id: found.id,
@@ -302,7 +341,8 @@ export default function CreateInvoiceModal({
     if (itemId) {
       const found = inventoryItems.find(i => i.id === parseInt(itemId));
       if (found) {
-        const rate = txnType === 'Purchase Bills' ? found.purchase_price : found.sale_price;
+        const qty = parseFloat(updated[index].quantity) || 1;
+        const rate = resolveItemRate(found, qty);
         updated[index] = {
           ...updated[index],
           item_id: found.id,
@@ -328,6 +368,16 @@ export default function CreateInvoiceModal({
   const handleRowChange = (index, field, value) => {
     const updated = [...items];
     updated[index][field] = value;
+    if (field === 'quantity' && updated[index].item_id && txnType !== 'Purchase Bills') {
+      const found = inventoryItems.find(i => i.id === updated[index].item_id);
+      if (found && found.wholesale_price > 0 && found.min_wholesale_qty > 0 && priceMode !== 'wholesale') {
+        const qty = parseFloat(value) || 0;
+        const currentRate = parseFloat(updated[index].rate) || 0;
+        if (currentRate === (parseFloat(found.sale_price) || 0) || currentRate === (parseFloat(found.wholesale_price) || 0)) {
+          updated[index].rate = qty >= parseFloat(found.min_wholesale_qty) ? found.wholesale_price : found.sale_price;
+        }
+      }
+    }
     recalculateRow(updated, index);
   };
 
@@ -1004,9 +1054,44 @@ export default function CreateInvoiceModal({
                 >
                   <span>+ Auto Add Item</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setIsCameraScannerOpen(true)}
+                  className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center space-x-1.5 shadow-2xs whitespace-nowrap cursor-pointer"
+                  title="Scan QR Code / Barcode using Camera"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>Camera QR/Scan</span>
+                </button>
               </div>
 
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center flex-wrap gap-2">
+                {txnType !== 'Purchase Bills' && (
+                  <div className="inline-flex items-center bg-white border border-slate-300 rounded-lg p-0.5 text-[11px] font-bold shadow-2xs">
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePriceMode('retail')}
+                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                        priceMode === 'retail'
+                          ? 'bg-blue-600 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Retail
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePriceMode('wholesale')}
+                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                        priceMode === 'wholesale'
+                          ? 'bg-indigo-600 text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Wholesale
+                    </button>
+                  </div>
+                )}
                 {scanFeedback && (
                   <div className={`text-xs font-bold px-3 py-1.5 rounded-lg flex items-center space-x-1.5 animate-in fade-in duration-150 ${
                     scanFeedback.type === 'success' 
@@ -1125,6 +1210,25 @@ export default function CreateInvoiceModal({
                           className="w-full border border-slate-200 rounded p-1.5 font-semibold text-right"
                           required
                         />
+                        {txnType !== 'Purchase Bills' && row.item_id && (() => {
+                          const inv = inventoryItems.find(i => i.id === row.item_id);
+                          if (!inv || !(inv.wholesale_price > 0)) return null;
+                          const isW = parseFloat(row.rate) === parseFloat(inv.wholesale_price);
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => handleRowChange(idx, 'rate', isW ? inv.sale_price : inv.wholesale_price)}
+                              className={`mt-1 w-full text-[10px] font-bold px-1.5 py-0.5 rounded border transition cursor-pointer ${
+                                isW
+                                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'
+                                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700'
+                              }`}
+                              title="Click to switch between Retail and Wholesale rate"
+                            >
+                              {isW ? `Wholesale (Retail: ₹${inv.sale_price})` : `Use Wholesale: ₹${inv.wholesale_price}`}
+                            </button>
+                          );
+                        })()}
                       </td>
                       <td className="p-2.5">
                         <input
@@ -1283,6 +1387,14 @@ export default function CreateInvoiceModal({
             </button>
           </div>
         </form>
+
+        <CameraScannerModal
+          isOpen={isCameraScannerOpen}
+          onClose={() => setIsCameraScannerOpen(false)}
+          title="Scan Item QR / Barcode"
+          continuous={true}
+          onScan={(code) => handleBarcodeProcess(code)}
+        />
     </div>
   );
 }

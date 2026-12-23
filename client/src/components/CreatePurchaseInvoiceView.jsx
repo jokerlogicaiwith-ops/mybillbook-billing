@@ -20,8 +20,10 @@ import {
   AlertCircle,
   HelpCircle,
   Eye,
-  Check
+  Check,
+  Camera
 } from 'lucide-react';
+import CameraScannerModal from './CameraScannerModal';
 
 export default function CreatePurchaseInvoiceView({ onExit, onSuccess }) {
   const [parties, setParties] = useState([]);
@@ -66,6 +68,7 @@ export default function CreatePurchaseInvoiceView({ onExit, onSuccess }) {
   const [barcodeQuery, setBarcodeQuery] = useState('');
   const [scanFeedback, setScanFeedback] = useState(null);
   const [showBarcodeBox, setShowBarcodeBox] = useState(false);
+  const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
   const barcodeInputRef = useRef(null);
 
   // Payment & Terms
@@ -787,6 +790,15 @@ export default function CreatePurchaseInvoiceView({ onExit, onSuccess }) {
                 <ScanLine className="w-4 h-4 text-slate-600" />
                 <span>Scan Barcode</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setIsCameraScannerOpen(true)}
+                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition cursor-pointer flex items-center space-x-1.5 shadow-2xs shrink-0"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Camera QR/Scan</span>
+              </button>
             </div>
 
             {/* Expandable Barcode Scanner Row */}
@@ -1020,6 +1032,14 @@ export default function CreatePurchaseInvoiceView({ onExit, onSuccess }) {
           </div>
         </div>
       )}
+
+      <CameraScannerModal
+        isOpen={isCameraScannerOpen}
+        onClose={() => setIsCameraScannerOpen(false)}
+        title="Scan Purchase Item QR / Barcode"
+        continuous={true}
+        onScan={(code) => handleBarcodeProcess(code)}
+      />
     </div>
   );
 }

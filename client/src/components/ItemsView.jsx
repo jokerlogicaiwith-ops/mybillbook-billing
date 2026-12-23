@@ -3,11 +3,12 @@ import {
   Plus, Search, AlertTriangle, CheckCircle, Tag, ScanLine, Sparkles, 
   Printer, MoreVertical, FileText, Settings, Share2, Info, ChevronDown, 
   Warehouse, ArrowRightLeft, Download, Trash2, Edit3, Copy, X, SlidersHorizontal,
-  ExternalLink, TrendingUp, Package, Eye, HelpCircle, Layers, Barcode, Keyboard, QrCode, Menu
+  ExternalLink, TrendingUp, Package, Eye, HelpCircle, Layers, Barcode, Keyboard, QrCode, Menu, Camera
 } from 'lucide-react';
 import JsBarcode from 'jsbarcode';
 import ViewBarcodeModal from './ViewBarcodeModal';
 import BulkBarcodePrintModal from './BulkBarcodePrintModal';
+import CameraScannerModal from './CameraScannerModal';
 
 // Mini barcode component to render visual barcode lines (zebra stripes / laarah)
 function MiniBarcode({ code, height = 24, width = 1.2, showValue = false, className = '' }) {
@@ -75,6 +76,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
   const [showBarcodeModal, setShowBarcodeModal] = useState(false);
   const [showBulkBarcodeModal, setShowBulkBarcodeModal] = useState(false);
   const [barcodeModalItem, setBarcodeModalItem] = useState(null);
+  const [scannerTarget, setScannerTarget] = useState(null); // 'search' | 'item_code'
   const [companyName, setCompanyName] = useState('APOORV');
 
   // Form State for Create / Edit Item
@@ -87,6 +89,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
     sale_price: '',
     purchase_price: '',
     wholesale_price: '',
+    min_wholesale_qty: '',
     tax_rate: 18,
     stock_qty: '0',
     low_stock_limit: 5
@@ -151,6 +154,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
       sale_price: '',
       purchase_price: '',
       wholesale_price: '',
+      min_wholesale_qty: '',
       tax_rate: 18,
       stock_qty: '0',
       low_stock_limit: 5
@@ -176,6 +180,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
       sale_price: item.sale_price || '',
       purchase_price: item.purchase_price || '',
       wholesale_price: item.wholesale_price || '',
+      min_wholesale_qty: item.min_wholesale_qty || '',
       tax_rate: item.tax_rate !== undefined ? item.tax_rate : 18,
       stock_qty: item.stock_qty !== undefined ? String(item.stock_qty) : '0',
       low_stock_limit: item.low_stock_limit !== undefined ? item.low_stock_limit : 5
@@ -197,6 +202,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
         sale_price: parseFloat(formData.sale_price) || 0,
         purchase_price: parseFloat(formData.purchase_price) || 0,
         wholesale_price: parseFloat(formData.wholesale_price) || 0,
+        min_wholesale_qty: parseFloat(formData.min_wholesale_qty) || 0,
         stock_qty: parseFloat(formData.stock_qty) || 0,
         tax_rate: parseFloat(formData.tax_rate) || 0,
         low_stock_limit: parseFloat(formData.low_stock_limit) || 5
@@ -299,6 +305,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
         sale_price: item.sale_price || 0,
         purchase_price: item.purchase_price || 0,
         wholesale_price: item.wholesale_price || 0,
+        min_wholesale_qty: item.min_wholesale_qty || 0,
         tax_rate: item.tax_rate || 18,
         stock_qty: 0,
         low_stock_limit: item.low_stock_limit || 5
@@ -802,7 +809,14 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full pl-9 pr-9 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-hidden focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 placeholder-slate-400"
               />
-              <Barcode className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer hover:text-slate-600" title="Scan Barcode" />
+              <button
+                type="button"
+                onClick={() => setScannerTarget('search')}
+                title="Scan QR / Barcode with Camera"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-indigo-600 hover:bg-indigo-50 rounded cursor-pointer transition"
+              >
+                <QrCode className="w-4 h-4" />
+              </button>
             </div>
 
             {/* Search Categories Dropdown */}
@@ -1074,8 +1088,15 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
                           </td>
 
                           {/* Wholesale Price */}
-                          <td className="py-3.5 px-3 text-slate-500">
-                            {item.wholesale_price > 0 ? `₹ ${Number(item.wholesale_price).toLocaleString('en-IN')}` : '-'}
+                          <td className="py-3.5 px-3 text-slate-700 font-medium">
+                            {item.wholesale_price > 0 ? (
+                              <div>
+                                <span>₹ {Number(item.wholesale_price).toLocaleString('en-IN')}</span>
+                                {item.min_wholesale_qty > 0 && (
+                                  <span className="block text-[10px] text-indigo-600 font-semibold">Min {item.min_wholesale_qty} {item.unit || 'PCS'}</span>
+                                )}
+                              </div>
+                            ) : '-'}
                           </td>
 
                           {/* Row Actions Menu */}
@@ -1251,14 +1272,24 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-semibold text-slate-700">Item Code / Barcode</label>
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, item_code: generateBarcodeNumber() })}
-                      className="text-[10px] text-indigo-600 font-semibold hover:underline flex items-center space-x-0.5"
-                    >
-                      <Sparkles className="w-3 h-3 text-amber-500" />
-                      <span>Generate 12-Digit</span>
-                    </button>
+                    <div className="flex items-center space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => setScannerTarget('item_code')}
+                        className="text-[10px] text-blue-600 font-semibold hover:underline flex items-center space-x-0.5 cursor-pointer"
+                      >
+                        <Camera className="w-3 h-3" />
+                        <span>Scan Camera</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, item_code: generateBarcodeNumber() })}
+                        className="text-[10px] text-indigo-600 font-semibold hover:underline flex items-center space-x-0.5 cursor-pointer"
+                      >
+                        <Sparkles className="w-3 h-3 text-amber-500" />
+                        <span>Generate 12-Digit</span>
+                      </button>
+                    </div>
                   </div>
                   <div className="flex gap-2">
                     <input
@@ -1337,7 +1368,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
                   Pricing & Tax Details
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">Selling Price (₹)</label>
                     <input
@@ -1347,6 +1378,30 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
                       value={formData.sale_price}
                       onChange={(e) => setFormData({ ...formData, sale_price: e.target.value })}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg font-semibold text-xs focus:ring-1 focus:ring-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-indigo-700 mb-1">Wholesale Price (₹)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="0.00"
+                      value={formData.wholesale_price}
+                      onChange={(e) => setFormData({ ...formData, wholesale_price: e.target.value })}
+                      className="w-full px-3 py-2 border border-indigo-200 bg-indigo-50/30 rounded-lg font-semibold text-xs focus:ring-1 focus:ring-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1" title="Auto apply wholesale price when qty >= this">Min Wholesale Qty</label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="e.g. 10 (Optional)"
+                      value={formData.min_wholesale_qty}
+                      onChange={(e) => setFormData({ ...formData, min_wholesale_qty: e.target.value })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-1 focus:ring-indigo-500"
                     />
                   </div>
 
@@ -1513,6 +1568,24 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
         items={filteredItems}
         selectedIds={selectedItemIds}
         companyName={companyName}
+      />
+
+      {/* CAMERA QR / BARCODE SCANNER MODAL */}
+      <CameraScannerModal
+        isOpen={!!scannerTarget}
+        onClose={() => setScannerTarget(null)}
+        title={scannerTarget === 'item_code' ? 'Scan Product Barcode / QR' : 'Search Item by QR / Barcode'}
+        continuous={false}
+        onScan={(code) => {
+          if (scannerTarget === 'item_code') {
+            setFormData((prev) => ({ ...prev, item_code: code }));
+            showToast(`Barcode scanned: ${code}`);
+          } else {
+            setSearch(code);
+            showToast(`Searching for: ${code}`);
+          }
+          setScannerTarget(null);
+        }}
       />
     </div>
   );

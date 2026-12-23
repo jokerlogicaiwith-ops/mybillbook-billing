@@ -163,6 +163,8 @@ function initSqliteDb(sqliteDb) {
     "ALTER TABLE transactions ADD COLUMN sub_type TEXT DEFAULT 'Supply'",
     "ALTER TABLE parties ADD COLUMN company_id INTEGER DEFAULT 1",
     "ALTER TABLE items ADD COLUMN company_id INTEGER DEFAULT 1",
+    "ALTER TABLE items ADD COLUMN wholesale_price REAL DEFAULT 0",
+    "ALTER TABLE items ADD COLUMN min_wholesale_qty REAL DEFAULT 0",
     "ALTER TABLE transactions ADD COLUMN company_id INTEGER DEFAULT 1",
     "ALTER TABLE bank_accounts ADD COLUMN company_id INTEGER DEFAULT 1",
     "ALTER TABLE staff ADD COLUMN company_id INTEGER DEFAULT 1",
@@ -667,7 +669,12 @@ function createJsonDb() {
           }
           if (cleanSql.includes('INSERT INTO items')) {
             const company_id = cleanSql.includes('company_id') ? Number(params[params.length - 1]) : 1;
-            const [name, item_code, hsn_code, category, unit, sale_price, purchase_price, tax_rate, stock_qty, low_stock_limit] = params;
+            let name, item_code, hsn_code, category, unit, sale_price, purchase_price, wholesale_price = 0, min_wholesale_qty = 0, tax_rate, stock_qty, low_stock_limit;
+            if (cleanSql.includes('wholesale_price')) {
+              [name, item_code, hsn_code, category, unit, sale_price, purchase_price, wholesale_price, min_wholesale_qty, tax_rate, stock_qty, low_stock_limit] = params;
+            } else {
+              [name, item_code, hsn_code, category, unit, sale_price, purchase_price, tax_rate, stock_qty, low_stock_limit] = params;
+            }
             const newId = store.items.length ? Math.max(...store.items.map(i => i.id)) + 1 : 1;
             store.items.push({ 
               id: newId, 
@@ -678,6 +685,8 @@ function createJsonDb() {
               unit, 
               sale_price, 
               purchase_price, 
+              wholesale_price: Number(wholesale_price) || 0,
+              min_wholesale_qty: Number(min_wholesale_qty) || 0,
               tax_rate, 
               stock_qty, 
               low_stock_limit,
@@ -969,10 +978,18 @@ function createJsonDb() {
             return { changes: 0 };
           }
           if (cleanSql.startsWith('UPDATE items SET name = ?')) {
-            const [name, item_code, hsn_code, category, unit, sale_price, purchase_price, tax_rate, stock_qty, low_stock_limit, id] = params;
+            let name, item_code, hsn_code, category, unit, sale_price, purchase_price, wholesale_price, min_wholesale_qty, tax_rate, stock_qty, low_stock_limit, id;
+            if (cleanSql.includes('wholesale_price')) {
+              [name, item_code, hsn_code, category, unit, sale_price, purchase_price, wholesale_price, min_wholesale_qty, tax_rate, stock_qty, low_stock_limit, id] = params;
+            } else {
+              [name, item_code, hsn_code, category, unit, sale_price, purchase_price, tax_rate, stock_qty, low_stock_limit, id] = params;
+            }
             const item = store.items.find(i => i.id === Number(id));
             if (item) {
-              Object.assign(item, { name, item_code, hsn_code, category, unit, sale_price: Number(sale_price), purchase_price: Number(purchase_price), tax_rate: Number(tax_rate), stock_qty: Number(stock_qty), low_stock_limit: Number(low_stock_limit) });
+              const updates = { name, item_code, hsn_code, category, unit, sale_price: Number(sale_price), purchase_price: Number(purchase_price), tax_rate: Number(tax_rate), stock_qty: Number(stock_qty), low_stock_limit: Number(low_stock_limit) };
+              if (wholesale_price !== undefined) updates.wholesale_price = Number(wholesale_price) || 0;
+              if (min_wholesale_qty !== undefined) updates.min_wholesale_qty = Number(min_wholesale_qty) || 0;
+              Object.assign(item, updates);
               saveStore();
               return { changes: 1 };
             }

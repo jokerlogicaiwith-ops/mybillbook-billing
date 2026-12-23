@@ -475,10 +475,10 @@ app.get('/api/items', (req, res) => {
 app.post('/api/items', (req, res) => {
   try {
     const companyId = req.body.company_id ? Number(req.body.company_id) : getActiveCompanyId(req);
-    const { name, item_code, hsn_code, category, unit, sale_price, purchase_price, tax_rate, stock_qty, low_stock_limit } = req.body;
+    const { name, item_code, hsn_code, category, unit, sale_price, purchase_price, wholesale_price, min_wholesale_qty, tax_rate, stock_qty, low_stock_limit } = req.body;
     const info = db.prepare(`
-      INSERT INTO items (name, item_code, hsn_code, category, unit, sale_price, purchase_price, tax_rate, stock_qty, low_stock_limit, company_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO items (name, item_code, hsn_code, category, unit, sale_price, purchase_price, wholesale_price, min_wholesale_qty, tax_rate, stock_qty, low_stock_limit, company_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       name,
       item_code || '',
@@ -487,6 +487,8 @@ app.post('/api/items', (req, res) => {
       unit || 'PCS',
       parseFloat(sale_price) || 0,
       parseFloat(purchase_price) || 0,
+      parseFloat(wholesale_price) || 0,
+      parseFloat(min_wholesale_qty) || 0,
       parseFloat(tax_rate) || 0,
       parseFloat(stock_qty) || 0,
       parseFloat(low_stock_limit) || 5,
@@ -502,9 +504,9 @@ app.post('/api/items', (req, res) => {
 app.put('/api/items/:id', (req, res) => {
   try {
     const { id } = req.params;
-    const { name, item_code, hsn_code, category, unit, sale_price, purchase_price, tax_rate, stock_qty, low_stock_limit } = req.body;
+    const { name, item_code, hsn_code, category, unit, sale_price, purchase_price, wholesale_price, min_wholesale_qty, tax_rate, stock_qty, low_stock_limit } = req.body;
     db.prepare(`
-      UPDATE items SET name = ?, item_code = ?, hsn_code = ?, category = ?, unit = ?, sale_price = ?, purchase_price = ?, tax_rate = ?, stock_qty = ?, low_stock_limit = ? WHERE id = ?
+      UPDATE items SET name = ?, item_code = ?, hsn_code = ?, category = ?, unit = ?, sale_price = ?, purchase_price = ?, wholesale_price = ?, min_wholesale_qty = ?, tax_rate = ?, stock_qty = ?, low_stock_limit = ? WHERE id = ?
     `).run(
       name,
       item_code || '',
@@ -513,6 +515,8 @@ app.put('/api/items/:id', (req, res) => {
       unit || 'PCS',
       parseFloat(sale_price) || 0,
       parseFloat(purchase_price) || 0,
+      parseFloat(wholesale_price) || 0,
+      parseFloat(min_wholesale_qty) || 0,
       parseFloat(tax_rate) || 0,
       parseFloat(stock_qty) || 0,
       parseFloat(low_stock_limit) || 5,
