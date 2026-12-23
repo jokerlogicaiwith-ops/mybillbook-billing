@@ -167,7 +167,7 @@ function initSqliteDb(sqliteDb) {
     "ALTER TABLE items ADD COLUMN min_wholesale_qty REAL DEFAULT 0",
     "ALTER TABLE transactions ADD COLUMN company_id INTEGER DEFAULT 1",
     "ALTER TABLE bank_accounts ADD COLUMN company_id INTEGER DEFAULT 1",
-    "ALTER TABLE staff ADD COLUMN company_id INTEGER DEFAULT 1",
+    "ALTER TABLE staff ADD COLUMN company_id INTEGER DEFAULT 2",
     "ALTER TABLE company_settings ADD COLUMN invoice_settings TEXT"
   ];
   for (const colSql of newCols) {
@@ -338,11 +338,13 @@ function createJsonDb() {
           loadStore();
           if (cleanSql.includes('FROM company_settings')) {
             if (cleanSql.includes('WHERE id = ?')) {
-              const matched = (store.company_settings || []).find(c => c.id === Number(params[0]));
-              return matched || (store.company_settings && store.company_settings[0]) || {};
+              return (store.company_settings || []).find(c => c.id === Number(params[0])) || null;
+            }
+            if (cleanSql.includes('WHERE is_active = 1')) {
+              return (store.company_settings || []).find(c => c.is_active) || null;
             }
             const active = (store.company_settings || []).find(c => c.is_active);
-            return active || (store.company_settings && store.company_settings[0]) || {};
+            return active || (store.company_settings && store.company_settings[0]) || null;
           }
           if (cleanSql.includes('SUM(current_balance) as to_collect')) {
             let parties = (store.parties || []).filter(p => p.current_balance > 0);
@@ -415,8 +417,12 @@ function createJsonDb() {
           if (cleanSql.includes('FROM transactions WHERE txn_no = ?')) {
             return store.transactions.find(t => t.txn_no === String(params[0])) || null;
           }
-          if (cleanSql.includes('FROM bank_accounts LIMIT 1')) {
-            return store.bank_accounts[0] || null;
+          if (cleanSql.includes('FROM bank_accounts')) {
+            if (cleanSql.includes('company_id = ?')) {
+              const cid = Number(params[0]);
+              return (store.bank_accounts || []).find(b => Number(b.company_id) === cid) || null;
+            }
+            return (store.bank_accounts || [])[0] || null;
           }
           if (cleanSql.includes('FROM staff WHERE id = ?')) {
             return (store.staff || []).find(s => s.id === Number(params[0])) || null;
@@ -449,10 +455,19 @@ function createJsonDb() {
           loadStore();
           if (cleanSql.includes('FROM staff')) {
             let list = [...(store.staff || [])];
-            return list.sort((a, b) => a.name.localeCompare(b.name));
+            if (cleanSql.includes('company_id = ?')) {
+              const cid = Number(params[0]);
+              list = list.filter(s => Number(s.company_id || 2) === cid);
+            }
+            return list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
           }
           if (cleanSql.includes('FROM transactions') && cleanSql.includes('party_id = ?')) {
-            return store.transactions.filter(t => t.party_id === Number(params[0]));
+            let list = store.transactions.filter(t => t.party_id === Number(params[0]));
+            if (cleanSql.includes('company_id = ?')) {
+              const cid = Number(params[1]);
+              list = list.filter(t => Number(t.company_id) === cid);
+            }
+            return list;
           }
           if (cleanSql.includes('FROM transaction_items WHERE transaction_id = ?')) {
             return store.transaction_items.filter(ti => ti.transaction_id === Number(params[0]));
@@ -695,9 +710,26 @@ function createJsonDb() {
             saveStore();
             return { lastInsertRowid: newId };
           }
+          if (cleanSql.includes('INSERT INTO bank_accounts')) {
+            const [name, account_number, ifsc, balance, company_id] = params;
+            const newId = (store.bank_accounts || []).length ? Math.max(...store.bank_accounts.map(b => b.id || 0)) + 1 : 1;
+            if (!store.bank_accounts) store.bank_accounts = [];
+            store.bank_accounts.push({
+              id: newId,
+              name: name || 'Cash in Hand',
+              account_number: account_number || 'CASH',
+              ifsc: ifsc || '',
+              balance: Number(balance) || 0,
+              company_id: Number(company_id) || 1
+            });
+            saveStore();
+            return { lastInsertRowid: newId };
+          }
           if (cleanSql.includes('INSERT INTO staff')) {
-            let staff_code, name, phone, role, commission_rate, password, status;
-            if (cleanSql.includes('password')) {
+            let staff_code, name, phone, role, commission_rate, password, status, company_id = 2;
+            if (cleanSql.includes('company_id') && cleanSql.includes('password')) {
+              [staff_code, name, phone, role, commission_rate, password, status, company_id] = params;
+            } else if (cleanSql.includes('password')) {
               [staff_code, name, phone, role, commission_rate, password, status] = params;
             } else {
               [staff_code, name, phone, role, commission_rate, status] = params;
@@ -713,6 +745,7 @@ function createJsonDb() {
               commission_rate: parseFloat(commission_rate) || 0,
               password: String(password || '1234'),
               status: status || 'Active',
+              company_id: Number(company_id) || 2,
               created_at: new Date().toISOString().split('T')[0]
             };
             if (!store.staff) store.staff = [];

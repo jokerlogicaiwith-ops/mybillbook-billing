@@ -22,12 +22,17 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
       const data = await res.json();
       setBill(data);
 
-      const upiId = data.company?.upi_id || '8130140936@upi';
-      const amount = data.balance_due > 0 ? data.balance_due : data.amount;
-      const qrRes = await fetch(`/api/qrcode?upi_id=${encodeURIComponent(upiId)}&name=${encodeURIComponent(data.company?.name || 'Apoorv')}&amount=${amount}&note=${encodeURIComponent(data.txn_no)}`);
-      const qrData = await qrRes.json();
-      setQrUrl(qrData.qrDataUrl);
-      setUpiLink(qrData.upiString);
+      const upiId = data.company?.upi_id || (data.company?.phone ? `${data.company.phone}@upi` : '');
+      if (upiId) {
+        const amount = data.balance_due > 0 ? data.balance_due : data.amount;
+        const qrRes = await fetch(`/api/qrcode?upi_id=${encodeURIComponent(upiId)}&name=${encodeURIComponent(data.company?.name || 'Business')}&amount=${amount}&note=${encodeURIComponent(data.txn_no)}`);
+        const qrData = await qrRes.json();
+        setQrUrl(qrData.qrDataUrl);
+        setUpiLink(qrData.upiString);
+      } else {
+        setQrUrl('');
+        setUpiLink('');
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -97,7 +102,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
         <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
             <span className="font-extrabold text-slate-900 tracking-tight text-sm">
-              {bill.company?.name || 'APOORV'}
+              {bill.company?.name || 'Business'}
             </span>
             <span className="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono font-medium">
               Bill #{bill.txn_no}
@@ -182,7 +187,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
               )}
               <div>
                 <h1 className="text-2xl font-black uppercase text-slate-950 tracking-tight leading-tight">
-                  {bill.company?.name || 'APOORV'}
+                  {bill.company?.name || 'Business'}
                 </h1>
                 {bill.company?.tagline && (
                   <p className="text-xs text-slate-500 font-medium">{bill.company.tagline}</p>
@@ -191,7 +196,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                   {bill.company?.billing_address || bill.company?.address || 'Samastipur, Bihar'}
                 </p>
                 <p className="text-xs font-semibold text-slate-800 mt-0.5">
-                  Phone: <span className="font-mono">{bill.company?.phone || '8130140936'}</span>
+                  Phone: <span className="font-mono">{bill.company?.phone || ''}</span>
                   {(bill.company?.gstin) && <span> | GSTIN: <span className="font-mono">{bill.company.gstin}</span></span>}
                 </p>
               </div>
@@ -296,7 +301,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
               )}
               <div className="text-[11px] space-y-0.5">
                 <p className="font-bold text-slate-900">Scan & Pay using any UPI App</p>
-                <p className="text-slate-600 font-mono text-[10px]">UPI: {bill.company?.upi_id || '8130140936@upi'}</p>
+                <p className="text-slate-600 font-mono text-[10px]">UPI: {bill.company?.upi_id || (bill.company?.phone ? `${bill.company.phone}@upi` : '')}</p>
                 <p className="text-slate-500 text-[10px]">GPay / PhonePe / Paytm / BHIM</p>
               </div>
             </div>
@@ -335,7 +340,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
               </p>
             </div>
             <div className="text-right flex flex-col justify-between items-end">
-              <span className="font-bold text-slate-800">For {bill.company?.name || 'APOORV'}</span>
+              <span className="font-bold text-slate-800">For {bill.company?.name || 'Business'}</span>
               {bill.company?.signature_url && (
                 <div className="my-1">
                   <img 
@@ -372,12 +377,12 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                 )}
                 <div>
                   <h1 className="text-2xl font-black uppercase text-slate-950 tracking-tight leading-none">
-                    {bill.company?.name || 'APOORV'}
+                    {bill.company?.name || 'Business'}
                   </h1>
                   <p className="text-[11px] text-slate-600 font-medium mt-0.5">{bill.company?.tagline || 'Quality Feeds & Engineering Solutions'}</p>
                   <p className="text-[11px] text-slate-600 mt-0.5">{bill.company?.address || 'Samastipur, Bihar'}</p>
                   <p className="text-[11px] font-semibold text-slate-800">
-                    Phone: <span className="font-mono">{bill.company?.phone || '8130140936'}</span>
+                    Phone: <span className="font-mono">{bill.company?.phone || ''}</span>
                     {bill.company?.gstin && <span> | GSTIN: <span className="font-mono">{bill.company.gstin}</span></span>}
                   </p>
                 </div>
@@ -468,7 +473,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                 )}
                 <div className="text-[10px] space-y-0.5">
                   <p className="font-bold text-slate-900">Scan & Pay via UPI</p>
-                  <p className="text-slate-600 font-mono text-[9px]">UPI: {bill.company?.upi_id || '8130140936@upi'}</p>
+                  <p className="text-slate-600 font-mono text-[9px]">UPI: {bill.company?.upi_id || (bill.company?.phone ? `${bill.company.phone}@upi` : '')}</p>
                   <p className="text-slate-500 text-[9px]">Bank: State Bank of India</p>
                 </div>
               </div>
@@ -500,7 +505,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                 <p className="text-slate-600 leading-relaxed">{bill.company?.terms || '1. Goods once sold will not be taken back.'}</p>
               </div>
               <div className="text-right flex flex-col justify-between items-end">
-                <span className="font-bold text-slate-800">For {bill.company?.name || 'APOORV'}</span>
+                <span className="font-bold text-slate-800">For {bill.company?.name || 'Business'}</span>
                 {bill.company?.signature_url && (
                   <div className="my-1">
                     <img 
@@ -522,9 +527,9 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
         ) : (
           <div className="print-page-break-avoid w-full bg-white text-slate-950 font-mono p-1 text-xs leading-tight">
             <div className="text-center pb-2">
-              <h2 className="font-black uppercase text-base">{bill.company?.name || 'APOORV'}</h2>
+              <h2 className="font-black uppercase text-base">{bill.company?.name || 'Business'}</h2>
               <p className="text-[10px] text-slate-700">{bill.company?.address || 'Samastipur, Bihar'}</p>
-              <p className="text-[10px] font-bold">Ph: {bill.company?.phone || '8130140936'}</p>
+              <p className="text-[10px] font-bold">Ph: {bill.company?.phone || ''}</p>
               {bill.company?.gstin && <p className="text-[9px]">GST: {bill.company.gstin}</p>}
             </div>
             <div className="border-b border-dashed border-slate-800 my-1.5" />

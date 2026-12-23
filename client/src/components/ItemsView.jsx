@@ -77,7 +77,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
   const [showBulkBarcodeModal, setShowBulkBarcodeModal] = useState(false);
   const [barcodeModalItem, setBarcodeModalItem] = useState(null);
   const [scannerTarget, setScannerTarget] = useState(null); // 'search' | 'item_code'
-  const [companyName, setCompanyName] = useState('APOORV');
+  const [companyName, setCompanyName] = useState('');
 
   // Form State for Create / Edit Item
   const [formData, setFormData] = useState({
@@ -403,7 +403,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Items Inventory List - ${companyName || 'APOORV'}</title>
+          <title>Items Inventory List - ${companyName || 'Business'}</title>
           <style>
             * { box-sizing: border-box; }
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 15px; font-size: 11px; color: #0f172a; margin: 0; }
@@ -420,7 +420,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
         <body>
           <div class="header">
             <div>
-              <h1>${companyName || 'APOORV'}</h1>
+              <h1>${companyName || 'Business'}</h1>
               <p>Items Inventory & Stock Report (${list.length} Items)</p>
             </div>
             <div style="text-align: right;">
@@ -487,7 +487,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
 
       stickersHtml += `
         <div class="a4-label">
-          <div class="company">${companyName || 'APOORV'}</div>
+          <div class="company">${companyName || 'Business'}</div>
           <div class="barcode-svg">${svg.outerHTML}</div>
           <div class="code-text">${code}</div>
           <div class="item-name">${item.name || ''}</div>
@@ -500,7 +500,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Print All Barcodes - ${companyName || 'APOORV'}</title>
+          <title>Print All Barcodes - ${companyName || 'Business'}</title>
           <style>
             * { box-sizing: border-box; }
             body { margin: 0; padding: 2mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #fff; }
@@ -771,7 +771,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
               </div>
 
               <div className="mt-2 text-2xl font-bold text-slate-800 tracking-tight">
-                ₹ 20,30,954.24
+                ₹ {(stats.stockValue || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
               </div>
             </div>
 
@@ -1166,7 +1166,7 @@ export default function ItemsView({ subTab = 'inventory', onSelectSubTab, onOpen
               </div>
               <div className="flex items-center space-x-4">
                 <span>Total Items: <strong className="text-slate-800">{items.length}</strong></span>
-                <span>Total Stock Value: <strong className="text-emerald-700">₹ 20,30,954.24</strong></span>
+                <span>Total Stock Value: <strong className="text-emerald-700">₹ {(stats.stockValue || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</strong></span>
               </div>
             </div>
           </div>

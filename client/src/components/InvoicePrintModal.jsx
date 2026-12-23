@@ -196,12 +196,16 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
         setCopiesConfig(prev => ({ ...prev, eway: true }));
       }
 
-      // Generate UPI QR Code if balance due > 0 or total amount
-      const upiId = data.company?.upi_id || '8130140936@upi';
-      const amount = data.balance_due > 0 ? data.balance_due : data.amount;
-      const qrRes = await fetch(`/api/qrcode?upi_id=${encodeURIComponent(upiId)}&name=${encodeURIComponent(data.company?.name || 'Apoorv')}&amount=${amount}&note=${encodeURIComponent(data.txn_no)}`);
-      const qrData = await qrRes.json();
-      setQrCodeUrl(qrData.qrDataUrl);
+      // Generate UPI QR Code if UPI ID or phone exists
+      const upiId = data.company?.upi_id || (data.company?.phone ? `${data.company.phone}@upi` : '');
+      if (upiId) {
+        const amount = data.balance_due > 0 ? data.balance_due : data.amount;
+        const qrRes = await fetch(`/api/qrcode?upi_id=${encodeURIComponent(upiId)}&name=${encodeURIComponent(data.company?.name || 'Business')}&amount=${amount}&note=${encodeURIComponent(data.txn_no)}`);
+        const qrData = await qrRes.json();
+        setQrCodeUrl(qrData.qrDataUrl);
+      } else {
+        setQrCodeUrl('');
+      }
     } catch (err) {
       console.error('Failed to load invoice', err);
     } finally {
@@ -1521,13 +1525,13 @@ function POSReceiptLayout({
           />
         )}
         <h2 className={`font-black uppercase tracking-tight ${is58 ? 'text-sm' : 'text-base'}`}>
-          {company.name || 'APOORV'}
+          {company.name || 'Business'}
         </h2>
         {company.tagline && (
           <p className="text-[9px] text-slate-700">{company.tagline}</p>
         )}
-        <p className="text-[10px] text-slate-800 mt-0.5">{company.address || 'Samastipur, Bihar'}</p>
-        <p className="text-[10px] font-bold">Ph: {company.phone || '8130140936'}</p>
+        <p className="text-[10px] text-slate-800 mt-0.5">{company.address || ''}</p>
+        {company.phone && <p className="text-[10px] font-bold">Ph: {company.phone}</p>}
         {company.gstin && (
           <p className="text-[9px] font-semibold">GSTIN: {company.gstin}</p>
         )}
@@ -1637,7 +1641,7 @@ function POSReceiptLayout({
         <div className="text-center pt-2 pb-1 border-t border-dashed border-slate-800 mt-2">
           <p className="text-[8px] font-bold uppercase tracking-wider mb-1">Scan & Pay via UPI</p>
           <img src={qrCodeUrl} alt="UPI QR" className="w-24 h-24 mx-auto border border-black p-0.5" />
-          <p className="text-[8px] text-slate-700 font-mono mt-0.5">{company.upi_id || '8130140936@upi'}</p>
+          <p className="text-[8px] text-slate-700 font-mono mt-0.5">{company.upi_id || (company.phone ? `${company.phone}@upi` : '')}</p>
         </div>
       )}
 

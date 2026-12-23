@@ -198,6 +198,11 @@ export default function SettingsView({
   };
 
   const handleCompanyCreated = (newCompany) => {
+    if (newCompany && newCompany.id) {
+      try {
+        localStorage.setItem('mybillbook_active_company_id', String(newCompany.id));
+      } catch (e) {}
+    }
     fetchCompanies();
     if (onSaveCompany) onSaveCompany();
     setSaved(true);

@@ -61,10 +61,10 @@ function getActiveCompanyId(req) {
     if (!isNaN(cid) && cid > 0) return cid;
   }
   try {
-    const apoorv = db.prepare("SELECT id FROM company_settings WHERE UPPER(name) LIKE '%APOORV%' LIMIT 1").get();
-    if (apoorv && apoorv.id) return Number(apoorv.id);
     const active = db.prepare('SELECT id FROM company_settings WHERE is_active = 1 LIMIT 1').get();
     if (active && active.id) return Number(active.id);
+    const first = db.prepare('SELECT id FROM company_settings LIMIT 1').get();
+    if (first && first.id) return Number(first.id);
   } catch (e) {}
   return 2;
 }
@@ -162,6 +162,11 @@ app.post('/api/companies', (req, res) => {
       logo_url: logo_url || '',
       signature_url: signature_url || ''
     };
+
+    try {
+      db.prepare('INSERT INTO bank_accounts (name, account_number, ifsc, balance, company_id) VALUES (?, ?, ?, ?, ?)')
+        .run(`Cash in Hand (${name.trim()})`, 'CASH', '', 0, result.lastInsertRowid);
+    } catch (e) {}
 
     res.json({ success: true, company: newCompany });
   } catch (err) {
@@ -413,14 +418,17 @@ app.post('/api/parties', (req, res) => {
 
 app.get('/api/parties/:id', (req, res) => {
   try {
+    const companyId = getActiveCompanyId(req);
     const party = db.prepare('SELECT * FROM parties WHERE id = ?').get(req.params.id);
-    if (!party) return res.status(404).json({ error: 'Party not found' });
+    if (!party || (party.company_id && Number(party.company_id) !== companyId)) {
+      return res.status(404).json({ error: 'Party not found' });
+    }
 
     const transactions = db.prepare(`
       SELECT * FROM transactions 
-      WHERE party_id = ? 
+      WHERE party_id = ? AND company_id = ?
       ORDER BY date DESC, id DESC
-    `).all(req.params.id);
+    `).all(req.params.id, companyId);
 
     res.json({ ...party, transactions });
   } catch (err) {
@@ -552,8 +560,9 @@ app.post('/api/items/:id/adjust-stock', (req, res) => {
 // 4.5. Staff & Sales Commission APIs
 app.get('/api/staff', (req, res) => {
   try {
-    const staffList = db.prepare('SELECT * FROM staff').all();
-    const allTxns = db.prepare('SELECT * FROM transactions').all();
+    const companyId = getActiveCompanyId(req);
+    const staffList = db.prepare('SELECT * FROM staff WHERE company_id = ?').all(companyId);
+    const allTxns = db.prepare('SELECT * FROM transactions WHERE company_id = ?').all(companyId);
     
     const enriched = staffList.map(s => {
       const staffTxns = allTxns.filter(t => 
@@ -593,7 +602,8 @@ app.get('/api/staff/:id/portal', (req, res) => {
       return res.status(404).json({ error: 'Staff member not found' });
     }
 
-    const allTxns = db.prepare('SELECT * FROM transactions').all();
+    const staffCompanyId = staff.company_id ? Number(staff.company_id) : getActiveCompanyId(req);
+    const allTxns = db.prepare('SELECT * FROM transactions WHERE company_id = ?').all(staffCompanyId);
     const staffTxns = allTxns.filter(t => 
       (t.salesman_id === staff.id) || 
       (t.salesman_code && t.salesman_code === staff.staff_code) ||
@@ -687,8 +697,9 @@ app.post('/api/auth/login', (req, res) => {
       }
     }
 
-    // 2. Search in Staff
-    const staffList = db.prepare('SELECT * FROM staff').all();
+    // 2. Search in Staff (scoped to active company)
+    const companyId = getActiveCompanyId(req);
+    const staffList = db.prepare('SELECT * FROM staff WHERE company_id = ?').all(companyId);
     const staff = staffList.find(s => 
       (s.staff_code && s.staff_code.toLowerCase() === cleanId) ||
       (s.phone && s.phone.replace(/\D/g, '') === cleanId.replace(/\D/g, '')) ||
@@ -749,6 +760,7 @@ app.post('/api/auth/change-password', (req, res) => {
 
 app.post('/api/staff', (req, res) => {
   try {
+    const companyId = req.body.company_id ? Number(req.body.company_id) : getActiveCompanyId(req);
     const { name, staff_code, phone, role, commission_rate, password, status } = req.body;
     if (!name || !name.trim()) {
       return res.status(400).json({ error: 'Staff name is required' });
@@ -756,13 +768,13 @@ app.post('/api/staff', (req, res) => {
 
     let code = staff_code;
     if (!code || !code.trim()) {
-      const existing = db.prepare('SELECT * FROM staff').all();
+      const existing = db.prepare('SELECT * FROM staff WHERE company_id = ?').all(companyId);
       code = `STF-${101 + existing.length}`;
     }
 
     const info = db.prepare(`
-      INSERT INTO staff (staff_code, name, phone, role, commission_rate, password, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO staff (staff_code, name, phone, role, commission_rate, password, status, company_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       code.trim().toUpperCase(),
       name.trim(),
@@ -770,7 +782,8 @@ app.post('/api/staff', (req, res) => {
       role || 'Sales Executive',
       parseFloat(commission_rate) || 0,
       password ? String(password).trim() : '1234',
-      status || 'Active'
+      status || 'Active',
+      companyId
     );
 
     res.json({ success: true, id: info.lastInsertRowid, staff_code: code });
@@ -1014,17 +1027,12 @@ app.get('/api/transactions/:id', (req, res) => {
     try {
       bankAccounts = db.prepare('SELECT * FROM bank_accounts WHERE company_id = ?').all(txnCompanyId) || [];
     } catch(e) {}
-    if (bankAccounts.length === 0) {
-      try {
-        bankAccounts = db.prepare('SELECT * FROM bank_accounts').all() || [];
-      } catch(e) {}
-    }
     const primaryBank = bankAccounts.find(b => b.account_number && b.account_number !== 'CASH') || bankAccounts[0] || {
-      name: company?.name || 'VSRM',
-      account_number: '761801010050603',
-      ifsc: 'UBIN0576182',
-      bank_name: 'Union Bank of India',
-      branch: 'KASBA TAJPUR'
+      name: company?.name || 'Business',
+      account_number: '',
+      ifsc: '',
+      bank_name: '',
+      branch: ''
     };
 
     res.json({
@@ -1203,9 +1211,15 @@ app.get('/api/public/bill/:identifier', (req, res) => {
       };
     }
     let company = null;
+    const txnCompanyId = txn.company_id || 2;
     try {
-      company = db.prepare('SELECT * FROM company_settings WHERE is_active = 1 LIMIT 1').get();
+      company = db.prepare('SELECT * FROM company_settings WHERE id = ?').get(txnCompanyId);
     } catch (e) {}
+    if (!company) {
+      try {
+        company = db.prepare('SELECT * FROM company_settings WHERE is_active = 1 LIMIT 1').get();
+      } catch (e) {}
+    }
     if (!company) {
       company = db.prepare('SELECT * FROM company_settings LIMIT 1').get();
     }
@@ -1294,7 +1308,7 @@ app.post('/api/transactions', (req, res) => {
     let generatedNo = txn_no;
     if (!generatedNo) {
       const countRow = db.prepare('SELECT COUNT(*) as count FROM transactions WHERE type = ? AND company_id = ?').get(type, companyId);
-      const prefix = companyId === 1 ? 'VSRM' : 'A/SL';
+      const prefix = companyId === 2 ? 'A/SL' : (companyId === 1 ? 'VSRM' : `B${companyId}`);
       generatedNo = `${prefix}-${Date.now().toString().slice(-4)}-${(countRow?.count || 0) + 1}`;
     }
 
@@ -1437,13 +1451,15 @@ app.post('/api/transactions', (req, res) => {
     }
 
     // Update Cash/Bank account if paid amount > 0
-    // Update cash/bank balance for this company
+    // Update cash/bank balance for this company only
     if (paidAmt > 0) {
       let bankAcct = db.prepare('SELECT id FROM bank_accounts WHERE company_id = ? LIMIT 1').get(companyId);
       if (!bankAcct) {
-        bankAcct = db.prepare('SELECT id FROM bank_accounts LIMIT 1').get();
+        const created = db.prepare('INSERT INTO bank_accounts (name, account_number, ifsc, balance, company_id) VALUES (?, ?, ?, ?, ?)')
+          .run('Cash in Hand', 'CASH', '', 0, companyId);
+        bankAcct = { id: created.lastInsertRowid };
       }
-      if (bankAcct) {
+      if (bankAcct && bankAcct.id) {
         if (type === 'Sales Invoices' || type === 'Payment In') {
           db.prepare('UPDATE bank_accounts SET balance = balance + ? WHERE id = ?').run(paidAmt, bankAcct.id);
         } else if (type === 'Purchase Bills' || type === 'Payment Out') {

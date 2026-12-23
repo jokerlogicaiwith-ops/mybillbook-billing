@@ -194,12 +194,12 @@ export default function Sidebar({
             <div className="overflow-hidden min-w-0 flex-1">
               <div className="flex items-center space-x-1">
                 <h2 className="font-semibold text-white text-xs tracking-wide truncate group-hover:text-blue-200">
-                  {company?.name || 'APOORV'}
+                  {company?.name || 'Business'}
                 </h2>
                 <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform shrink-0 ${companyDropdownOpen ? 'rotate-180 text-white' : ''}`} />
               </div>
               <p className="text-[11px] text-slate-400 font-mono truncate">
-                {company?.phone || '8130140936'}
+                {company?.phone || ''}
               </p>
             </div>
           </div>
@@ -750,10 +750,19 @@ export default function Sidebar({
     <CreateBusinessModal
       isOpen={isCreateBusinessModalOpen}
       onClose={() => setIsCreateBusinessModalOpen(false)}
-      onCompanyCreated={() => {
+      onCompanyCreated={(newCompany) => {
+        if (newCompany && newCompany.id) {
+          try {
+            localStorage.setItem('mybillbook_active_company_id', String(newCompany.id));
+          } catch (e) {}
+        }
         fetchCompanies();
-        if (onRefreshCompany) onRefreshCompany();
-        if (onRefreshDashboard) onRefreshDashboard();
+        if (newCompany && newCompany.id && onSwitchCompany) {
+          onSwitchCompany(newCompany.id);
+        } else {
+          if (onRefreshCompany) onRefreshCompany();
+          if (onRefreshDashboard) onRefreshDashboard();
+        }
       }}
     />
 

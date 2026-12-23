@@ -198,6 +198,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-50">
         <SettingsView 
+          key={`settings-page-${company?.id || 1}`}
           company={company} 
           onSaveCompany={() => {
             fetchCompany();
@@ -214,6 +215,7 @@ export default function App() {
           onClose={() => setIsInvoiceModalOpen(false)}
           onSuccess={handleInvoiceSuccess}
           currentUser={currentUser}
+          company={company}
         />
 
         {/* Printable Invoice / PDF Modal */}
