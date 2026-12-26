@@ -20,12 +20,12 @@ import { Building2, Sparkles, ScanLine, FileSpreadsheet, ShieldAlert } from 'luc
 
 export default function App() {
   // Check if opening public customer bill link (e.g. /bill/:id or ?bill=:id)
-  const pathname = window.location.pathname;
+  const pathname = window.location.pathname.replace(/^\/shop/, '');
   const searchParams = new URLSearchParams(window.location.search);
   const customerBillId = searchParams.get('bill') || (pathname.startsWith('/bill/') ? decodeURIComponent(pathname.replace('/bill/', '')) : null);
 
   if (customerBillId) {
-    return <CustomerBillView identifier={customerBillId} onBackToApp={() => window.location.href = '/'} />;
+    return <CustomerBillView identifier={customerBillId} onBackToApp={() => window.location.href = window.location.pathname.startsWith('/shop') ? '/shop/' : '/'} />;
   }
 
   const urlAction = searchParams.get('action');

@@ -82,7 +82,7 @@ export default function Header({
         </button>
 
         <a 
-          href="/vsrm-shop.apk"
+          href="./vsrm-shop.apk"
           download="VSRM-Shop.apk"
           title="Download Android App (APK)" 
           className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition cursor-pointer"
@@ -131,7 +131,7 @@ export default function Header({
                 <span>Switch Staff / Login</span>
               </button>
               <a
-                href="/vsrm-shop.apk"
+                href="./vsrm-shop.apk"
                 download="VSRM-Shop.apk"
                 onClick={() => setUserMenuOpen(false)}
                 className="w-full text-left px-3 py-2 hover:bg-slate-50 text-emerald-700 flex items-center space-x-2"

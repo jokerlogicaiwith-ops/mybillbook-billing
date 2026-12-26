@@ -102,7 +102,7 @@ export default function DesktopInstallModal({ isOpen, onClose, onDirectInstall, 
             </ol>
 
             <a
-              href="/vsrm-shop-windows.zip"
+              href="./vsrm-shop-windows.zip"
               download="VSRM-Shop-Windows.zip"
               className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow-sm transition text-xs"
             >

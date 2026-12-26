@@ -164,7 +164,7 @@ export default function Dashboard({
                   <span>Business Settings</span>
                 </button>
                 <a
-                  href="/vsrm-shop.apk"
+                  href="./vsrm-shop.apk"
                   download="VSRM-Shop.apk"
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 text-emerald-700 flex items-center space-x-2.5"
