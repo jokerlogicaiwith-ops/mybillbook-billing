@@ -530,7 +530,7 @@ export default function PurchasesView({
       </div>
 
       {/* Floating Bottom Right Buttons matching MyBillBook screenshot */}
-      <div className="fixed bottom-6 right-6 flex items-center space-x-2 z-40">
+      <div className="fixed bottom-16 md:bottom-6 right-4 md:right-6 flex items-center space-x-2 z-30">
         <button
           onClick={() => showToast('Pending Actions: All sync tasks complete')}
           className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg flex items-center space-x-1.5 transition cursor-pointer"

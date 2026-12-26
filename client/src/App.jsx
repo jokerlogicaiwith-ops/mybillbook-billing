@@ -15,6 +15,7 @@ import StaffView from './components/StaffView';
 import StaffPortalView from './components/StaffPortalView';
 import StaffLoginModal from './components/StaffLoginModal';
 import DesktopInstallModal from './components/DesktopInstallModal';
+import MobileBottomNav from './components/MobileBottomNav';
 import { Building2, Sparkles, ScanLine, FileSpreadsheet, ShieldAlert } from 'lucide-react';
 
 export default function App() {
@@ -264,20 +265,22 @@ export default function App() {
       {/* Main Content Area */}
       <div className="flex-1 ml-0 lg:ml-60 flex flex-col min-h-screen w-full max-w-full overflow-x-hidden">
         {activeTab !== 'sales' && activeTab !== 'items' && activeTab !== 'purchases' && (
-          <Header 
-            title={getPageTitle()} 
-            onRefresh={fetchDashboard}
-            isRefreshing={loading}
-            onOpenInvoiceModal={handleOpenInvoiceModal}
-            onSelectTab={setActiveTab}
-            currentUser={currentUser}
-            onOpenLoginModal={() => setIsLoginModalOpen(true)}
-            onToggleMobileSidebar={() => setIsMobileSidebarOpen(prev => !prev)}
-            onOpenInstallModal={() => setIsInstallModalOpen(true)}
-          />
+          <div className={activeTab === 'dashboard' ? 'hidden md:block' : ''}>
+            <Header 
+              title={getPageTitle()} 
+              onRefresh={fetchDashboard}
+              isRefreshing={loading}
+              onOpenInvoiceModal={handleOpenInvoiceModal}
+              onSelectTab={setActiveTab}
+              currentUser={currentUser}
+              onOpenLoginModal={() => setIsLoginModalOpen(true)}
+              onToggleMobileSidebar={() => setIsMobileSidebarOpen(prev => !prev)}
+              onOpenInstallModal={() => setIsInstallModalOpen(true)}
+            />
+          </div>
         )}
 
-        <main className={`flex-1 ${activeTab === 'sales' || activeTab === 'items' || activeTab === 'purchases' ? 'p-0' : 'pb-16'}`}>
+        <main className={`flex-1 ${activeTab === 'sales' || activeTab === 'items' || activeTab === 'purchases' ? 'p-0 pb-16 md:pb-0' : 'pb-20 md:pb-16'}`}>
           {activeTab === 'dashboard' && (
             <Dashboard 
               key={`dash-${company?.id || 1}`}
@@ -287,6 +290,9 @@ export default function App() {
               onOpenInvoiceModal={handleOpenInvoiceModal}
               onViewInvoice={handleViewInvoice}
               setActiveTab={setActiveTab}
+              company={company}
+              onToggleMobileSidebar={() => setIsMobileSidebarOpen(prev => !prev)}
+              onOpenLoginModal={() => setIsLoginModalOpen(true)}
             />
           )}
 
@@ -453,6 +459,13 @@ export default function App() {
         onClose={() => setIsInstallModalOpen(false)}
         onDirectInstall={handleDirectInstall}
         hasDeferredPrompt={!!deferredPrompt}
+      />
+
+      {/* Mobile Bottom Navigation Bar */}
+      <MobileBottomNav 
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        onOpenMore={() => setIsMobileSidebarOpen(true)}
       />
     </div>
   );
