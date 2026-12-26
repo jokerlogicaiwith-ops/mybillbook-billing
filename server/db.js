@@ -166,6 +166,7 @@ function initSqliteDb(sqliteDb) {
     "ALTER TABLE items ADD COLUMN wholesale_price REAL DEFAULT 0",
     "ALTER TABLE items ADD COLUMN min_wholesale_qty REAL DEFAULT 0",
     "ALTER TABLE transactions ADD COLUMN company_id INTEGER DEFAULT 1",
+    "ALTER TABLE transactions ADD COLUMN is_non_gst INTEGER DEFAULT 0",
     "ALTER TABLE bank_accounts ADD COLUMN company_id INTEGER DEFAULT 1",
     "ALTER TABLE staff ADD COLUMN company_id INTEGER DEFAULT 2",
     "ALTER TABLE company_settings ADD COLUMN invoice_settings TEXT"
@@ -873,7 +874,8 @@ function createJsonDb() {
               approx_distance: params[43] !== undefined ? parseFloat(params[43]) || 0 : 0,
               supply_type: params[44] !== undefined ? params[44] : 'Outward',
               sub_type: params[45] !== undefined ? params[45] : 'Supply',
-              company_id: params[46] !== undefined ? Number(params[46]) : (cleanSql.includes('company_id') ? Number(params[params.length - 1]) : 1)
+              company_id: params[46] !== undefined ? Number(params[46]) : (cleanSql.includes('company_id') ? Number(params[params.length - 1]) : 1),
+              is_non_gst: params[47] ? 1 : 0
             });
             saveStore();
             return { lastInsertRowid: newId };
@@ -896,7 +898,7 @@ function createJsonDb() {
               accountant_id, accountant_code, accountant_name, accountant_commission_rate, accountant_commission_amount,
               eway_bill_no, eway_bill_date, eway_valid_until, vehicle_no,
               transporter_name, transporter_id, transporter_doc_no, transport_mode,
-              approx_distance, supply_type, sub_type, id
+              approx_distance, supply_type, sub_type, is_non_gst, id
             ] = params;
             const txn = (store.transactions || []).find(t => Number(t.id) === Number(id));
             if (txn) {
@@ -946,7 +948,8 @@ function createJsonDb() {
                 transport_mode: transport_mode || 'Road',
                 approx_distance: parseFloat(approx_distance) || 0,
                 supply_type: supply_type || 'Outward',
-                sub_type: sub_type || 'Supply'
+                sub_type: sub_type || 'Supply',
+                is_non_gst: is_non_gst ? 1 : 0
               });
               saveStore();
               return { changes: 1 };

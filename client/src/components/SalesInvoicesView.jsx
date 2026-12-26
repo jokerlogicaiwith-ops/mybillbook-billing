@@ -47,6 +47,7 @@ export default function SalesInvoicesView({
     card4: { label: 'Cancelled', value: '-', format: 'raw' }
   });
   const [search, setSearch] = useState('');
+  const [gstFilter, setGstFilter] = useState('all'); // 'all' | 'gst' | 'non-gst'
   const [dateRange, setDateRange] = useState('Last 365 Days');
   const [isDateDropdownOpen, setIsDateDropdownOpen] = useState(false);
   const [isBulkDropdownOpen, setIsBulkDropdownOpen] = useState(false);
@@ -183,6 +184,8 @@ export default function SalesInvoicesView({
 
   // Filter & sort transactions
   const filteredTransactions = transactions.filter(t => {
+    if (gstFilter === 'gst' && t.is_non_gst) return false;
+    if (gstFilter === 'non-gst' && !t.is_non_gst) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
       const matchNo = (t.txn_no || '').toLowerCase().includes(q) || (t.display_txn_no || '').toLowerCase().includes(q);
@@ -437,6 +440,30 @@ export default function SalesInvoicesView({
               </div>
             )}
           </div>
+
+          {/* All / GST / Non-GST Filter Pills */}
+          {subTab === 'invoices' && (
+            <div className="hidden md:inline-flex items-center bg-white border border-slate-200 rounded-lg p-0.5 text-[11px] font-semibold shadow-2xs">
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'gst', label: 'With GST' },
+                { id: 'non-gst', label: 'Without GST' }
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setGstFilter(opt.id)}
+                  className={`px-2.5 py-1.5 rounded-md transition cursor-pointer ${
+                    gstFilter === opt.id
+                      ? (opt.id === 'non-gst' ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white')
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Right Side: Bulk Actions + Primary Purple Button */}
@@ -588,7 +615,14 @@ export default function SalesInvoicesView({
 
                       {/* Document / Invoice Number */}
                       <td className="py-3.5 px-3.5 text-slate-900 whitespace-nowrap">
-                        <div className="font-mono font-bold">{txn.display_txn_no || txn.txn_no}</div>
+                        <div className="flex items-center space-x-1.5">
+                          <span className="font-mono font-bold">{txn.display_txn_no || txn.txn_no}</span>
+                          {Boolean(txn.is_non_gst) && (
+                            <span className="text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.2 rounded">
+                              Non-GST
+                            </span>
+                          )}
+                        </div>
                         {txn.eway_bill_no ? (
                           <div className="mt-1">
                             <span 

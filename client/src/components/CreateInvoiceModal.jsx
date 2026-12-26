@@ -58,6 +58,7 @@ export default function CreateInvoiceModal({
   const [scanFeedback, setScanFeedback] = useState(null);
   const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
   const [priceMode, setPriceMode] = useState('retail'); // 'retail' | 'wholesale'
+  const [isNonGst, setIsNonGst] = useState(false);
   const barcodeInputRef = useRef(null);
 
   // Line items state
@@ -103,6 +104,7 @@ export default function CreateInvoiceModal({
         setPaymentType('Credit');
         setPaidAmount(0);
         setNotes('');
+        setIsNonGst(false);
         setEnableEwayBill(false);
         setEwayBillNo(generateEwayBillNo());
         setVehicleNo('');
@@ -156,6 +158,7 @@ export default function CreateInvoiceModal({
         setPaymentType(txn.payment_type || 'Credit');
         setPaidAmount(txn.paid_amount ?? 0);
         setNotes(txn.notes || '');
+        setIsNonGst(Boolean(txn.is_non_gst));
         setSelectedSalesmanId(txn.salesman_id ? String(txn.salesman_id) : (txn.staff_id ? String(txn.staff_id) : ''));
         setSelectedAccountantId(txn.accountant_id ? String(txn.accountant_id) : '');
 
@@ -396,7 +399,7 @@ export default function CreateInvoiceModal({
         unit: found.unit || 'PCS',
         rate: rate,
         discount: 0,
-        tax_rate: found.tax_rate || 0,
+        tax_rate: isNonGst ? 0 : (found.tax_rate || 0),
         tax_amount: 0,
         total: 0
       };
@@ -443,7 +446,7 @@ export default function CreateInvoiceModal({
           hsn_code: found.hsn_code || '',
           unit: found.unit || 'PCS',
           rate: rate,
-          tax_rate: found.tax_rate || 0
+          tax_rate: isNonGst ? 0 : (found.tax_rate || 0)
         };
       }
     } else {
@@ -474,17 +477,48 @@ export default function CreateInvoiceModal({
     recalculateRow(updated, index);
   };
 
-  const recalculateRow = (rows, index) => {
+  const handleToggleGstMode = (nonGst) => {
+    setIsNonGst(nonGst);
+    const updated = items.map(row => {
+      let nextTaxRate = 0;
+      if (!nonGst) {
+        if (row.item_id) {
+          const inv = inventoryItems.find(i => i.id === row.item_id);
+          nextTaxRate = inv ? (parseFloat(inv.tax_rate) || 0) : 18;
+        } else {
+          nextTaxRate = parseFloat(row.tax_rate) > 0 ? parseFloat(row.tax_rate) : 18;
+        }
+      }
+      const qty = parseFloat(row.quantity) || 0;
+      const rate = parseFloat(row.rate) || 0;
+      const disc = parseFloat(row.discount) || 0;
+      const baseAmount = Math.max(0, qty * rate - disc);
+      const taxAmt = (baseAmount * nextTaxRate) / 100;
+      return {
+        ...row,
+        tax_rate: nextTaxRate,
+        tax_amount: parseFloat(taxAmt.toFixed(2)),
+        total: parseFloat((baseAmount + taxAmt).toFixed(2))
+      };
+    });
+    setItems(updated);
+    if (nonGst) {
+      setEnableEwayBill(false);
+    }
+  };
+
+  const recalculateRow = (rows, index, forceNonGst = isNonGst) => {
     const row = rows[index];
     const qty = parseFloat(row.quantity) || 0;
     const rate = parseFloat(row.rate) || 0;
     const disc = parseFloat(row.discount) || 0;
-    const taxRate = parseFloat(row.tax_rate) || 0;
+    const taxRate = forceNonGst ? 0 : (parseFloat(row.tax_rate) || 0);
 
     const baseAmount = Math.max(0, qty * rate - disc);
     const taxAmt = (baseAmount * taxRate) / 100;
     const total = baseAmount + taxAmt;
 
+    row.tax_rate = taxRate;
     row.tax_amount = parseFloat(taxAmt.toFixed(2));
     row.total = parseFloat(total.toFixed(2));
     setItems([...rows]);
@@ -501,7 +535,7 @@ export default function CreateInvoiceModal({
         unit: 'PCS',
         rate: 0,
         discount: 0,
-        tax_rate: 18,
+        tax_rate: isNonGst ? 0 : 18,
         tax_amount: 0,
         total: 0
       }
@@ -573,11 +607,12 @@ export default function CreateInvoiceModal({
         staff_commission_rate: currentSalesman ? (parseFloat(currentSalesman.commission_rate) || 0) : 0,
         subtotal: subtotal,
         discount: totalDiscount,
-        tax_amount: totalTax,
+        tax_amount: isNonGst ? 0 : totalTax,
         amount: grandTotal,
         paid_amount: parseFloat(paidAmount) || 0,
         payment_type: paymentType,
         notes: notes,
+        is_non_gst: isNonGst ? 1 : 0,
         // E-Way Bill & Transport Details
         eway_bill_no: enableEwayBill ? (ewayBillNo.replace(/\s+/g, '') ? ewayBillNo : generateEwayBillNo()) : null,
         eway_bill_date: enableEwayBill ? `${date} 10:30 AM` : null,
@@ -1162,6 +1197,32 @@ export default function CreateInvoiceModal({
               </div>
 
               <div className="flex items-center flex-wrap gap-2">
+                {/* 1-Click GST / Without GST Switch */}
+                <div className="inline-flex items-center bg-white border border-slate-300 rounded-lg p-0.5 text-[11px] font-bold shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleGstMode(false)}
+                    className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                      !isNonGst
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    With GST
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleGstMode(true)}
+                    className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                      isNonGst
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Without GST
+                  </button>
+                </div>
+
                 {txnType !== 'Purchase Bills' && (
                   <div className="inline-flex items-center bg-white border border-slate-300 rounded-lg p-0.5 text-[11px] font-bold shadow-2xs">
                     <button
@@ -1225,7 +1286,7 @@ export default function CreateInvoiceModal({
                     <th className="p-2.5 w-20">Unit</th>
                     <th className="p-2.5 w-24">Rate (₹)</th>
                     <th className="p-2.5 w-20">Disc (₹)</th>
-                    <th className="p-2.5 w-20">GST %</th>
+                    {!isNonGst && <th className="p-2.5 w-20">GST %</th>}
                     <th className="p-2.5 w-24 text-right">Amount (₹)</th>
                     <th className="p-2.5 w-10 text-center"></th>
                   </tr>
@@ -1335,19 +1396,21 @@ export default function CreateInvoiceModal({
                           className="w-full border border-slate-200 rounded p-1.5 text-right"
                         />
                       </td>
-                      <td className="p-2.5">
-                        <select
-                          value={row.tax_rate}
-                          onChange={(e) => handleRowChange(idx, 'tax_rate', e.target.value)}
-                          className="w-full border border-slate-200 rounded p-1.5 font-semibold text-[11px]"
-                        >
-                          <option value="0">0%</option>
-                          <option value="5">5%</option>
-                          <option value="12">12%</option>
-                          <option value="18">18%</option>
-                          <option value="28">28%</option>
-                        </select>
-                      </td>
+                      {!isNonGst && (
+                        <td className="p-2.5">
+                          <select
+                            value={row.tax_rate}
+                            onChange={(e) => handleRowChange(idx, 'tax_rate', e.target.value)}
+                            className="w-full border border-slate-200 rounded p-1.5 font-semibold text-[11px]"
+                          >
+                            <option value="0">0%</option>
+                            <option value="5">5%</option>
+                            <option value="12">12%</option>
+                            <option value="18">18%</option>
+                            <option value="28">28%</option>
+                          </select>
+                        </td>
+                      )}
                       <td className="p-2.5 text-right font-bold text-slate-900">
                         ₹{row.total.toLocaleString('en-IN')}
                       </td>
@@ -1410,17 +1473,19 @@ export default function CreateInvoiceModal({
             {/* Calculations Box */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5 text-xs">
               <div className="flex justify-between text-slate-600">
-                <span>Subtotal (Excl. Tax):</span>
+                <span>{isNonGst ? 'Subtotal (Without GST):' : 'Subtotal (Excl. Tax):'}</span>
                 <span className="font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>Discount:</span>
                 <span className="font-semibold text-red-500">- ₹{totalDiscount.toLocaleString('en-IN')}</span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Total GST Tax:</span>
-                <span className="font-semibold text-blue-600">+ ₹{totalTax.toLocaleString('en-IN')}</span>
-              </div>
+              {!isNonGst && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Total GST Tax:</span>
+                  <span className="font-semibold text-blue-600">+ ₹{totalTax.toLocaleString('en-IN')}</span>
+                </div>
+              )}
 
               {selectedSalesmanId && staffList.find(s => s.id === parseInt(selectedSalesmanId)) && (
                 <div className="flex justify-between text-blue-800 bg-blue-50 px-2 py-1 rounded text-[11px] font-semibold border border-blue-200">

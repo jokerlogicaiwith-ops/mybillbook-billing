@@ -197,14 +197,14 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                 </p>
                 <p className="text-xs font-semibold text-slate-800 mt-0.5">
                   Phone: <span className="font-mono">{bill.company?.phone || ''}</span>
-                  {(bill.company?.gstin) && <span> | GSTIN: <span className="font-mono">{bill.company.gstin}</span></span>}
+                  {(bill.company?.gstin && !bill.is_non_gst) && <span> | GSTIN: <span className="font-mono">{bill.company.gstin}</span></span>}
                 </p>
               </div>
             </div>
 
             <div className="text-left sm:text-right">
               <span className="inline-block bg-slate-900 text-white text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-sm mb-1.5">
-                {bill.type === 'Sales Invoices' ? 'TAX INVOICE' : (bill.type || 'TAX INVOICE').toUpperCase()}
+                {bill.type === 'Sales Invoices' ? (bill.is_non_gst ? 'BILL OF SUPPLY' : 'TAX INVOICE') : (bill.type || 'TAX INVOICE').toUpperCase()}
               </span>
               <p className="text-xs text-slate-600">Invoice No: <span className="font-bold text-slate-900 font-mono">{bill.txn_no}</span></p>
               <p className="text-xs text-slate-600">Date: <span className="font-bold text-slate-900">{bill.date}</span></p>
@@ -228,7 +228,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
               {(bill.party?.phone || bill.party_phone) && (
                 <p className="text-slate-600 mt-0.5">Phone: {bill.party?.phone || bill.party_phone}</p>
               )}
-              {(bill.party?.gstin || bill.party_gstin) && (
+              {(!bill.is_non_gst && (bill.party?.gstin || bill.party_gstin)) && (
                 <p className="text-slate-700 font-semibold mt-0.5">GSTIN: {bill.party?.gstin || bill.party_gstin}</p>
               )}
             </div>
@@ -261,10 +261,10 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                 <tr>
                   <th className="p-2 border-r border-slate-300 text-center w-8">#</th>
                   <th className="p-2 border-r border-slate-300">Item Description</th>
-                  <th className="p-2 border-r border-slate-300 text-center w-16">HSN</th>
+                  {!bill.is_non_gst && <th className="p-2 border-r border-slate-300 text-center w-16">HSN</th>}
                   <th className="p-2 border-r border-slate-300 text-center w-14">Qty</th>
                   <th className="p-2 border-r border-slate-300 text-right w-20">Rate (₹)</th>
-                  <th className="p-2 border-r border-slate-300 text-center w-14">GST</th>
+                  {!bill.is_non_gst && <th className="p-2 border-r border-slate-300 text-center w-14">GST</th>}
                   <th className="p-2 text-right w-24">Total (₹)</th>
                 </tr>
               </thead>
@@ -274,16 +274,16 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                     <tr key={it.id || idx}>
                       <td className="p-2 border-r border-slate-300 text-center text-slate-500">{idx + 1}</td>
                       <td className="p-2 border-r border-slate-300 font-semibold">{it.item_name}</td>
-                      <td className="p-2 border-r border-slate-300 text-center font-mono text-[11px]">{it.hsn_code || '-'}</td>
+                      {!bill.is_non_gst && <td className="p-2 border-r border-slate-300 text-center font-mono text-[11px]">{it.hsn_code || '-'}</td>}
                       <td className="p-2 border-r border-slate-300 text-center font-bold">{it.quantity} {it.unit}</td>
                       <td className="p-2 border-r border-slate-300 text-right font-mono">{it.rate?.toLocaleString('en-IN')}</td>
-                      <td className="p-2 border-r border-slate-300 text-center text-slate-600">{it.tax_rate}%</td>
+                      {!bill.is_non_gst && <td className="p-2 border-r border-slate-300 text-center text-slate-600">{it.tax_rate}%</td>}
                       <td className="p-2 text-right font-bold font-mono">₹{it.total?.toLocaleString('en-IN')}</td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="7" className="p-3 text-center text-slate-400">Standard Service / Goods Entry</td>
+                    <td colSpan={bill.is_non_gst ? 5 : 7} className="p-3 text-center text-slate-400">Standard Service / Goods Entry</td>
                   </tr>
                 )}
               </tbody>
@@ -309,13 +309,15 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
             {/* Calculations */}
             <div className="sm:col-span-5 space-y-1 text-xs">
               <div className="flex justify-between text-slate-600">
-                <span>Taxable Subtotal:</span>
+                <span>{bill.is_non_gst ? 'Subtotal:' : 'Taxable Subtotal:'}</span>
                 <span className="font-mono">₹{bill.subtotal?.toLocaleString('en-IN') || 0}</span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>GST Tax Amount:</span>
-                <span className="font-mono">₹{bill.tax_amount?.toLocaleString('en-IN') || 0}</span>
-              </div>
+              {!bill.is_non_gst && (
+                <div className="flex justify-between text-slate-600">
+                  <span>GST Tax Amount:</span>
+                  <span className="font-mono">₹{bill.tax_amount?.toLocaleString('en-IN') || 0}</span>
+                </div>
+              )}
               <div className="flex justify-between font-bold text-sm text-slate-950 pt-1 border-t border-slate-300">
                 <span>Total Bill Amount:</span>
                 <span className="font-mono">₹{bill.amount?.toLocaleString('en-IN') || 0}</span>
@@ -383,14 +385,14 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                   <p className="text-[11px] text-slate-600 mt-0.5">{bill.company?.address || 'Samastipur, Bihar'}</p>
                   <p className="text-[11px] font-semibold text-slate-800">
                     Phone: <span className="font-mono">{bill.company?.phone || ''}</span>
-                    {bill.company?.gstin && <span> | GSTIN: <span className="font-mono">{bill.company.gstin}</span></span>}
+                    {(!bill.is_non_gst && bill.company?.gstin) && <span> | GSTIN: <span className="font-mono">{bill.company.gstin}</span></span>}
                   </p>
                 </div>
               </div>
 
               <div className="text-right">
                 <span className="inline-block bg-slate-900 text-white text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-xs mb-1">
-                  {bill.type === 'Sales Invoices' ? 'TAX INVOICE' : (bill.type || 'TAX INVOICE').toUpperCase()}
+                  {bill.type === 'Sales Invoices' ? (bill.is_non_gst ? 'BILL OF SUPPLY' : 'TAX INVOICE') : (bill.type || 'TAX INVOICE').toUpperCase()}
                 </span>
                 <p className="text-[11px] text-slate-600">Invoice No: <span className="font-bold text-slate-900 font-mono">{bill.txn_no}</span></p>
                 <p className="text-[11px] text-slate-600">Date: <span className="font-bold text-slate-900">{bill.date}</span></p>
@@ -408,7 +410,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                 <p className="font-bold text-xs text-slate-900">{bill.party_name}</p>
                 {bill.party?.address && <p className="text-slate-600 text-[11px] mt-0.5">{bill.party.address}</p>}
                 {bill.party?.phone && <p className="text-slate-600 text-[11px]">Phone: {bill.party.phone}</p>}
-                {bill.party?.gstin && <p className="text-slate-700 font-semibold text-[11px]">GSTIN: {bill.party.gstin}</p>}
+                {(!bill.is_non_gst && bill.party?.gstin) && <p className="text-slate-700 font-semibold text-[11px]">GSTIN: {bill.party.gstin}</p>}
               </div>
 
               <div className="bg-slate-50 p-2.5 rounded border border-slate-200 flex flex-col justify-between">
@@ -434,10 +436,10 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                   <tr>
                     <th className="p-1.5 border-r border-slate-300 text-center w-8">#</th>
                     <th className="p-1.5 border-r border-slate-300">Item Description</th>
-                    <th className="p-1.5 border-r border-slate-300 text-center w-14">HSN</th>
+                    {!bill.is_non_gst && <th className="p-1.5 border-r border-slate-300 text-center w-14">HSN</th>}
                     <th className="p-1.5 border-r border-slate-300 text-center w-12">Qty</th>
                     <th className="p-1.5 border-r border-slate-300 text-right w-16">Rate (₹)</th>
-                    <th className="p-1.5 border-r border-slate-300 text-center w-12">GST</th>
+                    {!bill.is_non_gst && <th className="p-1.5 border-r border-slate-300 text-center w-12">GST</th>}
                     <th className="p-1.5 text-right w-20">Total (₹)</th>
                   </tr>
                 </thead>
@@ -447,16 +449,16 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                       <tr key={it.id || idx}>
                         <td className="p-1.5 border-r border-slate-300 text-center text-slate-500 font-mono text-[10px]">{idx + 1}</td>
                         <td className="p-1.5 border-r border-slate-300 font-semibold">{it.item_name}</td>
-                        <td className="p-1.5 border-r border-slate-300 text-center font-mono text-[10px]">{it.hsn_code || '-'}</td>
+                        {!bill.is_non_gst && <td className="p-1.5 border-r border-slate-300 text-center font-mono text-[10px]">{it.hsn_code || '-'}</td>}
                         <td className="p-1.5 border-r border-slate-300 text-center font-bold">{it.quantity} {it.unit}</td>
                         <td className="p-1.5 border-r border-slate-300 text-right font-mono">{it.rate?.toLocaleString('en-IN')}</td>
-                        <td className="p-1.5 border-r border-slate-300 text-center text-slate-600">{it.tax_rate}%</td>
+                        {!bill.is_non_gst && <td className="p-1.5 border-r border-slate-300 text-center text-slate-600">{it.tax_rate}%</td>}
                         <td className="p-1.5 text-right font-bold font-mono">₹{it.total?.toLocaleString('en-IN')}</td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="7" className="p-2 text-center text-slate-400">Standard Service / Goods Entry</td>
+                      <td colSpan={bill.is_non_gst ? 5 : 7} className="p-2 text-center text-slate-400">Standard Service / Goods Entry</td>
                     </tr>
                   )}
                 </tbody>
@@ -480,13 +482,15 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
 
               <div className="col-span-5 space-y-1 text-[11px]">
                 <div className="flex justify-between text-slate-600">
-                  <span>Taxable:</span>
+                  <span>{bill.is_non_gst ? 'Subtotal:' : 'Taxable:'}</span>
                   <span className="font-mono">₹{bill.subtotal?.toLocaleString('en-IN') || 0}</span>
                 </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>GST Tax:</span>
-                  <span className="font-mono">₹{bill.tax_amount?.toLocaleString('en-IN') || 0}</span>
-                </div>
+                {!bill.is_non_gst && (
+                  <div className="flex justify-between text-slate-600">
+                    <span>GST Tax:</span>
+                    <span className="font-mono">₹{bill.tax_amount?.toLocaleString('en-IN') || 0}</span>
+                  </div>
+                )}
                 <div className="flex justify-between font-bold text-xs text-slate-950 pt-1 border-t border-slate-300">
                   <span>Total Amount:</span>
                   <span className="font-mono">₹{bill.amount?.toLocaleString('en-IN') || 0}</span>

@@ -1286,6 +1286,7 @@ app.post('/api/transactions', (req, res) => {
       approx_distance,
       supply_type,
       sub_type,
+      is_non_gst,
       items // Array of items
     } = req.body;
 
@@ -1329,8 +1330,8 @@ app.post('/api/transactions', (req, res) => {
         accountant_id, accountant_code, accountant_name, accountant_commission_rate, accountant_commission_amount,
         eway_bill_no, eway_bill_date, eway_valid_until, vehicle_no,
         transporter_name, transporter_id, transporter_doc_no, transport_mode,
-        approx_distance, supply_type, sub_type, company_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        approx_distance, supply_type, sub_type, company_id, is_non_gst
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const result = insertTxnStmt.run(
@@ -1340,7 +1341,7 @@ app.post('/api/transactions', (req, res) => {
       party_id || null,
       party_name,
       parseFloat(subtotal) || 0,
-      parseFloat(tax_amount) || 0,
+      is_non_gst ? 0 : (parseFloat(tax_amount) || 0),
       parseFloat(discount) || 0,
       totalAmt,
       paidAmt,
@@ -1384,7 +1385,8 @@ app.post('/api/transactions', (req, res) => {
       parseFloat(approx_distance) || 0,
       supply_type || 'Outward',
       sub_type || 'Supply',
-      companyId
+      companyId,
+      is_non_gst ? 1 : 0
     );
 
     const transactionId = result.lastInsertRowid;
@@ -1588,6 +1590,7 @@ app.put('/api/transactions/:id', (req, res) => {
       approx_distance,
       supply_type,
       sub_type,
+      is_non_gst,
       items
     } = req.body;
 
@@ -1621,7 +1624,7 @@ app.put('/api/transactions/:id', (req, res) => {
         accountant_id = ?, accountant_code = ?, accountant_name = ?, accountant_commission_rate = ?, accountant_commission_amount = ?,
         eway_bill_no = ?, eway_bill_date = ?, eway_valid_until = ?, vehicle_no = ?,
         transporter_name = ?, transporter_id = ?, transporter_doc_no = ?, transport_mode = ?,
-        approx_distance = ?, supply_type = ?, sub_type = ?
+        approx_distance = ?, supply_type = ?, sub_type = ?, is_non_gst = ?
       WHERE id = ?
     `).run(
       finalNo,
@@ -1630,7 +1633,7 @@ app.put('/api/transactions/:id', (req, res) => {
       party_id || null,
       party_name || existing.party_name,
       parseFloat(subtotal) || 0,
-      parseFloat(tax_amount) || 0,
+      is_non_gst ? 0 : (parseFloat(tax_amount) || 0),
       parseFloat(discount) || 0,
       totalAmt,
       paidAmt,
@@ -1670,6 +1673,7 @@ app.put('/api/transactions/:id', (req, res) => {
       parseFloat(approx_distance) || 0,
       supply_type || 'Outward',
       sub_type || 'Supply',
+      is_non_gst ? 1 : 0,
       txnId
     );
 

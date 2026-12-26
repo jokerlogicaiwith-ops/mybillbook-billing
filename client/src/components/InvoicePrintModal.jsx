@@ -944,6 +944,7 @@ function A4GSTInvoiceLayout({
   const party = invoice.party || {};
   const bank = invoice.bank || {};
   const items = invoice.items || [];
+  const isNonGst = Boolean(invoice.is_non_gst);
 
   const resolvedSalesmanName = salesmanName || invoice.salesman_name || invoice.staff_name || 'Rahul Sharma';
   const resolvedSalesmanCode = salesmanCode || invoice.salesman_code || invoice.staff_code || 'STF-101';
@@ -995,7 +996,7 @@ function A4GSTInvoiceLayout({
             {company.phone || '9470605923'}
             {company.email && `, ${company.email}`}
           </p>
-          {company.gstin && (
+          {!isNonGst && company.gstin && (
             <p className="text-[10px] font-bold text-black mt-0.5">
               GSTIN : <span className="font-mono">{company.gstin}</span>
             </p>
@@ -1011,7 +1012,11 @@ function A4GSTInvoiceLayout({
       <div className="relative border-b border-black flex items-center justify-center py-1.5 bg-slate-50/50 min-h-[36px]">
         {/* Main Document Title */}
         <h2 className="text-sm font-black uppercase tracking-widest text-black">
-          {copyType === 'delivery_note' ? 'DELIVERY NOTE' : copyType === 'packing_slip' ? 'PACKING SLIP' : 'TAX INVOICE'}
+          {copyType === 'delivery_note'
+            ? 'DELIVERY NOTE'
+            : copyType === 'packing_slip'
+              ? 'PACKING SLIP'
+              : (isNonGst ? 'BILL OF SUPPLY' : 'TAX INVOICE')}
         </h2>
 
         {/* Right Corner: Original / Duplicate / Triplicate Checkboxes (for Tax Invoice) */}
@@ -1134,7 +1139,7 @@ function A4GSTInvoiceLayout({
               <span className="mr-2">:</span>
               <span className="font-mono font-medium">{party.phone || '7462927889'}</span>
             </div>
-            {party.gstin && (
+            {!isNonGst && party.gstin && (
               <div className="flex">
                 <span className="w-16 font-semibold text-slate-800">GSTIN</span>
                 <span className="mr-2">:</span>
@@ -1176,7 +1181,7 @@ function A4GSTInvoiceLayout({
               <span className="mr-2">:</span>
               <span className="font-mono font-medium">{party.phone || '7462927889'}</span>
             </div>
-            {party.gstin && (
+            {!isNonGst && party.gstin && (
               <div className="flex">
                 <span className="w-16 font-semibold text-slate-800">GSTIN</span>
                 <span className="mr-2">:</span>
@@ -1199,7 +1204,65 @@ function A4GSTInvoiceLayout({
       </div>
 
       {/* 5. ITEMS TABLE */}
-      {copyType === 'tax_invoice' ? (
+      {copyType === 'tax_invoice' && isNonGst ? (
+        // Clean Non-GST Bill of Supply Table (No CGST / SGST columns)
+        <div className="border-b border-black">
+          <table className="w-full text-[9.5px] text-left border-collapse">
+            <thead>
+              <tr className="border-b border-black font-bold text-center bg-slate-100/50">
+                <th className="py-1.5 px-1 border-r border-black w-10">Sr.<br/>No.</th>
+                <th className="py-1.5 px-2 border-r border-black text-left">Name of product</th>
+                <th className="py-1.5 px-1.5 border-r border-black w-14">QTY</th>
+                <th className="py-1.5 px-1.5 border-r border-black w-14">Unit</th>
+                <th className="py-1.5 px-2 border-r border-black w-24 text-right">Rate</th>
+                <th className="py-1.5 px-2 border-r border-black w-20 text-right">Discount</th>
+                <th className="py-1.5 px-2 w-28 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((it, idx) => {
+                const qty = parseFloat(it.quantity) || 1;
+                const rate = parseFloat(it.rate) || 0;
+                const disc = parseFloat(it.discount) || 0;
+                const itemTotal = Math.max(0, qty * rate - disc);
+
+                return (
+                  <tr key={it.id || idx} className="border-b border-black/40 align-top">
+                    <td className="py-1.5 px-1 border-r border-black text-center font-mono">{idx + 1}</td>
+                    <td className="py-1.5 px-2 border-r border-black font-semibold text-black leading-tight">
+                      {it.item_name}
+                    </td>
+                    <td className="py-1.5 px-1.5 border-r border-black text-center font-bold font-mono">{qty}</td>
+                    <td className="py-1.5 px-1.5 border-r border-black text-center uppercase">{it.unit || 'PCS'}</td>
+                    <td className="py-1.5 px-2 border-r border-black text-right font-mono">{rate.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td className="py-1.5 px-2 border-r border-black text-right font-mono">{disc.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td className="py-1.5 px-2 text-right font-bold font-mono text-black">{itemTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                  </tr>
+                );
+              })}
+
+              {items.length < 3 && Array.from({ length: 3 - items.length }).map((_, i) => (
+                <tr key={`spacer-ng-${i}`} className="border-b border-black/20 text-transparent select-none">
+                  <td className="py-2 px-1 border-r border-black">&nbsp;</td>
+                  <td className="py-2 px-2 border-r border-black">&nbsp;</td>
+                  <td className="py-2 px-1.5 border-r border-black">&nbsp;</td>
+                  <td className="py-2 px-1.5 border-r border-black">&nbsp;</td>
+                  <td className="py-2 px-2 border-r border-black">&nbsp;</td>
+                  <td className="py-2 px-2 border-r border-black">&nbsp;</td>
+                  <td className="py-2 px-2">&nbsp;</td>
+                </tr>
+              ))}
+
+              <tr className="border-t-2 border-black font-black text-[9.5px] bg-slate-100/60">
+                <td className="py-1.5 px-2 border-r border-black text-center" colSpan="2">Total Quantity</td>
+                <td className="py-1.5 px-1.5 border-r border-black text-center font-mono font-black">{totalQty}</td>
+                <td className="py-1.5 px-1.5 border-r border-black" colSpan="3"></td>
+                <td className="py-1.5 px-2 text-right font-mono font-black">₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ) : copyType === 'tax_invoice' ? (
         // Standard Tax Invoice Table with CGST & SGST columns
         <div className="border-b border-black">
           <table className="w-full text-[9px] text-left border-collapse">
@@ -1386,26 +1449,47 @@ function A4GSTInvoiceLayout({
           <div className="col-span-5 flex flex-col justify-between">
             {/* Calculation Totals */}
             <div className="p-2 space-y-1 border-b border-black text-[9.5px]">
-              <div className="flex justify-between">
-                <span className="text-slate-800">Total Amount Before Tax :</span>
-                <span className="font-mono font-bold">₹{taxableTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-800">Add : CGST :</span>
-                <span className="font-mono">₹{cgstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-800">Add : SGST :</span>
-                <span className="font-mono">₹{sgstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-              </div>
-              <div className="flex justify-between font-semibold border-t border-black/30 pt-0.5">
-                <span className="text-slate-900">Tax Amount : GST :</span>
-                <span className="font-mono">₹{totalGstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-              </div>
-              <div className="flex justify-between font-black text-[11px] border-t-2 border-black pt-1 bg-slate-100/70 p-1">
-                <span>Amount With Tax :</span>
-                <span className="font-mono">₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-              </div>
+              {isNonGst ? (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-slate-800">Sub Total :</span>
+                    <span className="font-mono font-bold">₹{taxableTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                  {(parseFloat(invoice.discount) || 0) > 0 && (
+                    <div className="flex justify-between text-emerald-700">
+                      <span>Discount :</span>
+                      <span className="font-mono">-₹{(parseFloat(invoice.discount) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-black text-[11px] border-t-2 border-black pt-1 bg-slate-100/70 p-1">
+                    <span>Total Amount :</span>
+                    <span className="font-mono">₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-slate-800">Total Amount Before Tax :</span>
+                    <span className="font-mono font-bold">₹{taxableTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-800">Add : CGST :</span>
+                    <span className="font-mono">₹{cgstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-800">Add : SGST :</span>
+                    <span className="font-mono">₹{sgstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="flex justify-between font-semibold border-t border-black/30 pt-0.5">
+                    <span className="text-slate-900">Tax Amount : GST :</span>
+                    <span className="font-mono">₹{totalGstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="flex justify-between font-black text-[11px] border-t-2 border-black pt-1 bg-slate-100/70 p-1">
+                    <span>Amount With Tax :</span>
+                    <span className="font-mono">₹{grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Authorised Signatory Box */}
@@ -1505,6 +1589,7 @@ function POSReceiptLayout({
   const company = invoice.company || {};
   const party = invoice.party || {};
   const is58 = paperWidth === '58mm';
+  const isNonGst = Boolean(invoice.is_non_gst);
   const resolvedSalesmanName = salesmanName || invoice.salesman_name || invoice.staff_name || 'Rahul Sharma';
   const resolvedSalesmanCode = salesmanCode || invoice.salesman_code || invoice.staff_code || 'STF-101';
   const resolvedAccountantName = accountantName || invoice.accountant_name || '';
@@ -1532,7 +1617,7 @@ function POSReceiptLayout({
         )}
         <p className="text-[10px] text-slate-800 mt-0.5">{company.address || ''}</p>
         {company.phone && <p className="text-[10px] font-bold">Ph: {company.phone}</p>}
-        {company.gstin && (
+        {!isNonGst && company.gstin && (
           <p className="text-[9px] font-semibold">GSTIN: {company.gstin}</p>
         )}
       </div>
@@ -1543,7 +1628,7 @@ function POSReceiptLayout({
       {/* Bill & Customer Metadata */}
       <div className="space-y-0.5 text-[10px]">
         <div className="flex justify-between">
-          <span>TAX INVOICE:</span>
+          <span>{isNonGst ? 'BILL OF SUPPLY:' : 'TAX INVOICE:'}</span>
           <span className="font-bold">{invoice.txn_no}</span>
         </div>
         <div className="flex justify-between">
@@ -1594,7 +1679,7 @@ function POSReceiptLayout({
           <div key={it.id || idx} className="text-[10px]">
             <div className="font-semibold text-slate-900">{it.item_name}</div>
             <div className="flex justify-between text-slate-600 text-[9px]">
-              <span>{it.quantity} {it.unit || 'PCS'} @ ₹{it.rate} ({it.tax_rate || 18}%)</span>
+              <span>{it.quantity} {it.unit || 'PCS'} @ ₹{it.rate}{!isNonGst ? ` (${it.tax_rate || 0}%)` : ''}</span>
               <span className="font-bold text-slate-950 font-mono">₹{it.total?.toLocaleString('en-IN')}</span>
             </div>
           </div>
@@ -1616,10 +1701,12 @@ function POSReceiptLayout({
             <span className="font-mono">-₹{invoice.discount?.toLocaleString('en-IN')}</span>
           </div>
         )}
-        <div className="flex justify-between">
-          <span>GST Tax:</span>
-          <span className="font-mono">₹{invoice.tax_amount?.toLocaleString('en-IN')}</span>
-        </div>
+        {!isNonGst && (
+          <div className="flex justify-between">
+            <span>GST Tax:</span>
+            <span className="font-mono">₹{invoice.tax_amount?.toLocaleString('en-IN')}</span>
+          </div>
+        )}
         <div className="flex justify-between font-black text-xs pt-1 border-t border-slate-800">
           <span>GRAND TOTAL:</span>
           <span className="font-mono">₹{invoice.amount?.toLocaleString('en-IN')}</span>
