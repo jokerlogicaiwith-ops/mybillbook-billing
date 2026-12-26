@@ -56,7 +56,8 @@ const COPY_TYPES = [
   { id: 'triplicate', label: 'Triplicate for Supplier', title: 'Triplicate for Supplier', docType: 'tax_invoice', defaultChecked: true },
   { id: 'eway', label: 'E-Way Bill', title: 'e-Way Bill (Government of India)', docType: 'eway_bill', defaultChecked: false },
   { id: 'delivery', label: 'Delivery Note', title: 'DELIVERY NOTE', docType: 'delivery_note', defaultChecked: false },
-  { id: 'packing', label: 'Packing Slip', title: 'PACKING SLIP', docType: 'packing_slip', defaultChecked: false }
+  { id: 'packing', label: 'Packing Slip', title: 'PACKING SLIP', docType: 'packing_slip', defaultChecked: false },
+  { id: 'without_gst', label: 'Without GST Slip', title: 'BILL OF SUPPLY', docType: 'without_gst_slip', defaultChecked: false }
 ];
 
 export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
@@ -72,14 +73,15 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
   const [localAccountantName, setLocalAccountantName] = useState('');
   const [localAccountantCode, setLocalAccountantCode] = useState('');
 
-  // Multi-copy state (Original, Duplicate, Triplicate, E-Way Bill, Delivery Note, Packing Slip)
+  // Multi-copy state (Original, Duplicate, Triplicate, E-Way Bill, Delivery Note, Packing Slip, Without GST Slip)
   const [copiesConfig, setCopiesConfig] = useState({
     original: true,
     duplicate: true,
     triplicate: true,
     eway: false,
     delivery: false,
-    packing: false
+    packing: false,
+    without_gst: false
   });
   const [previewTab, setPreviewTab] = useState('all'); // 'all' or copyId
 
@@ -192,8 +194,26 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
       setLocalAccountantName(data.accountant_name || '');
       setLocalAccountantCode(data.accountant_code || '');
 
-      if (data.eway_bill_no) {
-        setCopiesConfig(prev => ({ ...prev, eway: true }));
+      if (data.is_non_gst) {
+        setCopiesConfig({
+          original: false,
+          duplicate: false,
+          triplicate: false,
+          eway: false,
+          delivery: false,
+          packing: false,
+          without_gst: true
+        });
+      } else {
+        setCopiesConfig({
+          original: true,
+          duplicate: true,
+          triplicate: true,
+          eway: Boolean(data.eway_bill_no),
+          delivery: false,
+          packing: false,
+          without_gst: false
+        });
       }
 
       // Generate UPI QR Code if UPI ID or phone exists
@@ -493,11 +513,11 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setCopiesConfig({ original: true, duplicate: false, triplicate: false, eway: false, delivery: false, packing: false });
+                    setCopiesConfig({ original: true, duplicate: false, triplicate: false, eway: false, delivery: false, packing: false, without_gst: false });
                     setPreviewTab('all');
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-bold border transition ${
-                    copiesConfig.original && !copiesConfig.duplicate && !copiesConfig.triplicate && !copiesConfig.eway && !copiesConfig.delivery && !copiesConfig.packing
+                    copiesConfig.original && !copiesConfig.duplicate && !copiesConfig.triplicate && !copiesConfig.eway && !copiesConfig.delivery && !copiesConfig.packing && !copiesConfig.without_gst
                       ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                   }`}
@@ -507,11 +527,11 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setCopiesConfig({ original: true, duplicate: true, triplicate: false, eway: false, delivery: false, packing: false });
+                    setCopiesConfig({ original: true, duplicate: true, triplicate: false, eway: false, delivery: false, packing: false, without_gst: false });
                     setPreviewTab('all');
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-bold border transition ${
-                    copiesConfig.original && copiesConfig.duplicate && !copiesConfig.triplicate && !copiesConfig.eway && !copiesConfig.delivery && !copiesConfig.packing
+                    copiesConfig.original && copiesConfig.duplicate && !copiesConfig.triplicate && !copiesConfig.eway && !copiesConfig.delivery && !copiesConfig.packing && !copiesConfig.without_gst
                       ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                   }`}
@@ -521,11 +541,11 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setCopiesConfig({ original: true, duplicate: true, triplicate: true, eway: false, delivery: false, packing: false });
+                    setCopiesConfig({ original: true, duplicate: true, triplicate: true, eway: false, delivery: false, packing: false, without_gst: false });
                     setPreviewTab('all');
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-bold border transition ${
-                    copiesConfig.original && copiesConfig.duplicate && copiesConfig.triplicate && !copiesConfig.eway && !copiesConfig.delivery && !copiesConfig.packing
+                    copiesConfig.original && copiesConfig.duplicate && copiesConfig.triplicate && !copiesConfig.eway && !copiesConfig.delivery && !copiesConfig.packing && !copiesConfig.without_gst
                       ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                   }`}
@@ -539,12 +559,12 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
                     if (!invoice?.eway_bill_no) {
                       openEwayModal();
                     } else {
-                      setCopiesConfig({ original: true, duplicate: true, triplicate: true, eway: true, delivery: false, packing: false });
+                      setCopiesConfig({ original: true, duplicate: true, triplicate: true, eway: true, delivery: false, packing: false, without_gst: false });
                       setPreviewTab('all');
                     }
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-bold border transition ${
-                    copiesConfig.original && copiesConfig.duplicate && copiesConfig.triplicate && copiesConfig.eway && !copiesConfig.delivery && !copiesConfig.packing
+                    copiesConfig.original && copiesConfig.duplicate && copiesConfig.triplicate && copiesConfig.eway && !copiesConfig.delivery && !copiesConfig.packing && !copiesConfig.without_gst
                       ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
                       : 'bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50'
                   }`}
@@ -555,17 +575,32 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setCopiesConfig({ original: true, duplicate: true, triplicate: true, eway: true, delivery: true, packing: true });
+                    setCopiesConfig({ original: true, duplicate: true, triplicate: true, eway: true, delivery: true, packing: true, without_gst: false });
                     setPreviewTab('all');
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-bold border transition ${
-                    copiesConfig.original && copiesConfig.duplicate && copiesConfig.triplicate && copiesConfig.eway && copiesConfig.delivery && copiesConfig.packing
+                    copiesConfig.original && copiesConfig.duplicate && copiesConfig.triplicate && copiesConfig.eway && copiesConfig.delivery && copiesConfig.packing && !copiesConfig.without_gst
                       ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                   }`}
                   title="All Documents: 3 GST Invoices + E-Way Bill + Delivery Note + Packing Slip"
                 >
                   All Docs (+ E-Way)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCopiesConfig({ original: false, duplicate: false, triplicate: false, eway: false, delivery: false, packing: false, without_gst: true });
+                    setPreviewTab('all');
+                  }}
+                  className={`px-2 py-0.5 rounded text-[11px] font-bold border transition ${
+                    copiesConfig.without_gst && !copiesConfig.original && !copiesConfig.duplicate && !copiesConfig.triplicate
+                      ? 'bg-amber-600 text-white border-amber-600 shadow-2xs'
+                      : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                  }`}
+                  title="Sirf Without GST Bill (Bill of Supply) print karein"
+                >
+                  Without GST Slip
                 </button>
               </div>
             </div>
@@ -596,6 +631,8 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
                       ? 'text-indigo-900 font-bold' 
                       : c.docType === 'packing_slip' 
                       ? 'text-teal-900 font-bold' 
+                      : c.docType === 'without_gst_slip'
+                      ? 'text-amber-800 font-extrabold bg-amber-100/90 px-1.5 py-0.2 rounded border border-amber-300'
                       : ''
                   }>
                     {c.label}
@@ -697,7 +734,8 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
                 invoice={invoice} 
                 qrCodeUrl={qrCodeUrl} 
                 paperWidth={posPaperWidth} 
-                salesmanName={localSalesmanName || invoice.salesman_name || invoice.staff_name} 
+                forceNonGst={Boolean(copiesConfig.without_gst)}
+                salesmanName={localSalesmanName || invoice.salesman_name || invoice.staff_name}  
                 salesmanCode={localSalesmanCode || invoice.salesman_code || invoice.staff_code}
                 accountantName={localAccountantName || invoice.accountant_name}
                 accountantCode={localAccountantCode || invoice.accountant_code}
@@ -899,6 +937,7 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
               invoice={invoice} 
               qrCodeUrl={qrCodeUrl} 
               paperWidth={posPaperWidth} 
+              forceNonGst={Boolean(copiesConfig.without_gst)}
               salesmanName={localSalesmanName || invoice.salesman_name || invoice.staff_name} 
               salesmanCode={localSalesmanCode || invoice.salesman_code || invoice.staff_code}
               accountantName={localAccountantName || invoice.accountant_name}
@@ -944,7 +983,7 @@ function A4GSTInvoiceLayout({
   const party = invoice.party || {};
   const bank = invoice.bank || {};
   const items = invoice.items || [];
-  const isNonGst = Boolean(invoice.is_non_gst);
+  const isNonGst = Boolean(invoice.is_non_gst) || copyType === 'without_gst_slip';
 
   const resolvedSalesmanName = salesmanName || invoice.salesman_name || invoice.staff_name || 'Rahul Sharma';
   const resolvedSalesmanCode = salesmanCode || invoice.salesman_code || invoice.staff_code || 'STF-101';
@@ -960,11 +999,13 @@ function A4GSTInvoiceLayout({
     return sum + (rate * qty - discount);
   }, 0) || (invoice.subtotal || invoice.amount);
 
-  const totalGstAmount = parseFloat(invoice.tax_amount) || 0;
+  const totalGstAmount = isNonGst ? 0 : (parseFloat(invoice.tax_amount) || 0);
   // Standard intra-state split (CGST 50% + SGST 50%)
   const cgstAmount = totalGstAmount / 2;
   const sgstAmount = totalGstAmount / 2;
-  const grandTotal = parseFloat(invoice.amount) || (taxableTotal + totalGstAmount);
+  const grandTotal = isNonGst
+    ? taxableTotal
+    : (parseFloat(invoice.amount) || (taxableTotal + totalGstAmount));
 
   const amountInWords = numberToIndianWords(grandTotal);
 
@@ -1204,7 +1245,7 @@ function A4GSTInvoiceLayout({
       </div>
 
       {/* 5. ITEMS TABLE */}
-      {copyType === 'tax_invoice' && isNonGst ? (
+      {(copyType === 'tax_invoice' || copyType === 'without_gst_slip') && isNonGst ? (
         // Clean Non-GST Bill of Supply Table (No CGST / SGST columns)
         <div className="border-b border-black">
           <table className="w-full text-[9.5px] text-left border-collapse">
@@ -1388,7 +1429,7 @@ function A4GSTInvoiceLayout({
       )}
 
       {/* 6. BOTTOM SUMMARY SECTION */}
-      {copyType === 'tax_invoice' ? (
+      {(copyType === 'tax_invoice' || copyType === 'without_gst_slip') ? (
         <div className="grid grid-cols-12 text-[9.5px]">
           {/* Left Column (7 cols = ~58%) */}
           <div className="col-span-7 border-r border-black flex flex-col justify-between">
@@ -1581,6 +1622,7 @@ function POSReceiptLayout({
   qrCodeUrl, 
   paperWidth = '80mm', 
   isPrintView = false,
+  forceNonGst = false,
   salesmanName,
   salesmanCode,
   accountantName,
@@ -1589,7 +1631,7 @@ function POSReceiptLayout({
   const company = invoice.company || {};
   const party = invoice.party || {};
   const is58 = paperWidth === '58mm';
-  const isNonGst = Boolean(invoice.is_non_gst);
+  const isNonGst = Boolean(invoice.is_non_gst) || forceNonGst;
   const resolvedSalesmanName = salesmanName || invoice.salesman_name || invoice.staff_name || 'Rahul Sharma';
   const resolvedSalesmanCode = salesmanCode || invoice.salesman_code || invoice.staff_code || 'STF-101';
   const resolvedAccountantName = accountantName || invoice.accountant_name || '';
@@ -1675,15 +1717,20 @@ function POSReceiptLayout({
 
       {/* Items List */}
       <div className="py-1 space-y-1">
-        {invoice.items && invoice.items.map((it, idx) => (
-          <div key={it.id || idx} className="text-[10px]">
-            <div className="font-semibold text-slate-900">{it.item_name}</div>
-            <div className="flex justify-between text-slate-600 text-[9px]">
-              <span>{it.quantity} {it.unit || 'PCS'} @ ₹{it.rate}{!isNonGst ? ` (${it.tax_rate || 0}%)` : ''}</span>
-              <span className="font-bold text-slate-950 font-mono">₹{it.total?.toLocaleString('en-IN')}</span>
+        {invoice.items && invoice.items.map((it, idx) => {
+          const lineTotal = isNonGst
+            ? Math.max(0, (parseFloat(it.quantity) || 1) * (parseFloat(it.rate) || 0) - (parseFloat(it.discount) || 0))
+            : it.total;
+          return (
+            <div key={it.id || idx} className="text-[10px]">
+              <div className="font-semibold text-slate-900">{it.item_name}</div>
+              <div className="flex justify-between text-slate-600 text-[9px]">
+                <span>{it.quantity} {it.unit || 'PCS'} @ ₹{it.rate}{!isNonGst ? ` (${it.tax_rate || 0}%)` : ''}</span>
+                <span className="font-bold text-slate-950 font-mono">₹{lineTotal?.toLocaleString('en-IN')}</span>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Dashed Separator */}
@@ -1709,7 +1756,7 @@ function POSReceiptLayout({
         )}
         <div className="flex justify-between font-black text-xs pt-1 border-t border-slate-800">
           <span>GRAND TOTAL:</span>
-          <span className="font-mono">₹{invoice.amount?.toLocaleString('en-IN')}</span>
+          <span className="font-mono">₹{(isNonGst ? (invoice.subtotal ?? invoice.amount) : invoice.amount)?.toLocaleString('en-IN')}</span>
         </div>
         <div className="flex justify-between text-[10px] text-emerald-800 font-semibold">
           <span>Paid:</span>
