@@ -6,6 +6,7 @@ export default function CreateInvoiceModal({
   isOpen, 
   onClose, 
   initialType = 'Sales Invoices', 
+  editTxnId = null,
   onSuccess,
   currentUser,
   company
@@ -75,31 +76,123 @@ export default function CreateInvoiceModal({
     }
   ]);
 
+  const [loadingEdit, setLoadingEdit] = useState(false);
+
   useEffect(() => {
     if (isOpen) {
-      setTxnType(initialType);
       fetchParties();
       fetchItems();
       fetchStaff();
-      generateSuggestedTxnNo(initialType);
       setBarcodeQuery('');
       setScanFeedback(null);
-      setEnableEwayBill(false);
-      setEwayBillNo(generateEwayBillNo());
-      setVehicleNo('');
-      setTransporterName('');
-      setTransporterId('');
-      setTransporterDocNo('');
-      setApproxDistance('85');
-      setTransportMode('Road');
-      setSupplyType('Outward');
-      setSubType('Supply');
+
+      if (editTxnId) {
+        loadTransactionForEdit(editTxnId);
+      } else {
+        setTxnType(initialType);
+        generateSuggestedTxnNo(initialType);
+        setSelectedParty('');
+        setCustomPartyName('');
+        setPartyPhone('');
+        setPartyGstin('');
+        setPartyAddress('');
+        setPartyCity('SAMASTIPUR');
+        setPartyState('Bihar');
+        setPartyPincode('848101');
+        setDate(new Date().toISOString().split('T')[0]);
+        setPaymentType('Credit');
+        setPaidAmount(0);
+        setNotes('');
+        setEnableEwayBill(false);
+        setEwayBillNo(generateEwayBillNo());
+        setVehicleNo('');
+        setTransporterName('');
+        setTransporterId('');
+        setTransporterDocNo('');
+        setApproxDistance('85');
+        setTransportMode('Road');
+        setSupplyType('Outward');
+        setSubType('Supply');
+        setItems([
+          {
+            item_id: null,
+            item_name: '',
+            hsn_code: '',
+            quantity: 1,
+            unit: 'PCS',
+            rate: 0,
+            discount: 0,
+            tax_rate: 18,
+            tax_amount: 0,
+            total: 0
+          }
+        ]);
+      }
+
       // Auto-focus barcode scanner after modal opens
       setTimeout(() => {
         if (barcodeInputRef.current) barcodeInputRef.current.focus();
       }, 150);
     }
-  }, [isOpen, initialType]);
+  }, [isOpen, initialType, editTxnId]);
+
+  const loadTransactionForEdit = async (id) => {
+    setLoadingEdit(true);
+    try {
+      const res = await fetch(`/api/transactions/${id}`);
+      const txn = await res.json();
+      if (txn && txn.id) {
+        setTxnType(txn.type || initialType);
+        setTxnNo(txn.txn_no || '');
+        setDate(txn.date || new Date().toISOString().split('T')[0]);
+        setSelectedParty(txn.party_id ? String(txn.party_id) : '');
+        setCustomPartyName(txn.party_name || '');
+        setPartyPhone(txn.party_phone || txn.party?.phone || '');
+        setPartyGstin(txn.party_gstin || txn.party?.gstin || '');
+        setPartyAddress(txn.party_address || txn.party?.address || '');
+        setPartyCity(txn.party_city || txn.party?.city || 'SAMASTIPUR');
+        setPartyState(txn.party_state || txn.party?.state || 'Bihar');
+        setPartyPincode(txn.party_pincode || txn.party?.pincode || '848101');
+        setPaymentType(txn.payment_type || 'Credit');
+        setPaidAmount(txn.paid_amount ?? 0);
+        setNotes(txn.notes || '');
+        setSelectedSalesmanId(txn.salesman_id ? String(txn.salesman_id) : (txn.staff_id ? String(txn.staff_id) : ''));
+        setSelectedAccountantId(txn.accountant_id ? String(txn.accountant_id) : '');
+
+        const hasEway = Boolean(txn.eway_bill_no);
+        setEnableEwayBill(hasEway);
+        setEwayBillNo(txn.eway_bill_no || generateEwayBillNo());
+        setVehicleNo(txn.vehicle_no || '');
+        setTransporterName(txn.transporter_name || '');
+        setTransporterId(txn.transporter_id || '');
+        setTransporterDocNo(txn.transporter_doc_no || '');
+        setApproxDistance(txn.approx_distance !== undefined && txn.approx_distance !== null ? String(txn.approx_distance) : '85');
+        setTransportMode(txn.transport_mode || 'Road');
+        setSupplyType(txn.supply_type || 'Outward');
+        setSubType(txn.sub_type || 'Supply');
+
+        if (Array.isArray(txn.items) && txn.items.length > 0) {
+          setItems(txn.items.map(it => ({
+            item_id: it.item_id || null,
+            item_name: it.item_name || '',
+            hsn_code: it.hsn_code || '',
+            quantity: parseFloat(it.quantity) || 1,
+            unit: it.unit || 'PCS',
+            rate: parseFloat(it.rate) || 0,
+            discount: parseFloat(it.discount) || 0,
+            tax_rate: parseFloat(it.tax_rate) || 0,
+            tax_amount: parseFloat(it.tax_amount) || 0,
+            total: parseFloat(it.total) || 0
+          })));
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load transaction for edit:', err);
+      alert('Bill load karne me error aayi');
+    } finally {
+      setLoadingEdit(false);
+    }
+  };
 
   const generateSuggestedTxnNo = (type) => {
     let prefix = 'INV';
@@ -507,8 +600,11 @@ export default function CreateInvoiceModal({
         items: items
       };
 
-      const res = await fetch('/api/transactions', {
-        method: 'POST',
+      const endpoint = editTxnId ? `/api/transactions/${editTxnId}` : '/api/transactions';
+      const method = editTxnId ? 'PUT' : 'POST';
+
+      const res = await fetch(endpoint, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
@@ -551,7 +647,7 @@ export default function CreateInvoiceModal({
           <div className="h-5 w-px bg-slate-700 hidden sm:block shrink-0"></div>
 
           <span className="text-sm font-black uppercase tracking-wider text-blue-400 shrink-0">
-            {txnType}
+            {editTxnId ? `Update Bill • ${txnNo}` : txnType}
           </span>
 
           {/* Transaction Type Tabs */}
@@ -1379,10 +1475,16 @@ export default function CreateInvoiceModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || loadingEdit}
               className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition flex items-center space-x-2"
             >
-              <span>{isSubmitting ? 'Saving...' : 'Save & Generate Invoice'}</span>
+              <span>
+                {loadingEdit
+                  ? 'Loading Bill...'
+                  : isSubmitting
+                    ? (editTxnId ? 'Updating...' : 'Saving...')
+                    : (editTxnId ? 'Update & Save Bill' : 'Save & Generate Invoice')}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

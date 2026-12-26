@@ -878,6 +878,81 @@ function createJsonDb() {
             saveStore();
             return { lastInsertRowid: newId };
           }
+          if (cleanSql.includes('DELETE FROM transaction_items WHERE transaction_id = ?')) {
+            const [txnId] = params;
+            store.transaction_items = (store.transaction_items || []).filter(
+              ti => Number(ti.transaction_id) !== Number(txnId)
+            );
+            saveStore();
+            return { changes: 1 };
+          }
+          if (cleanSql.includes('UPDATE transactions SET txn_no = ?')) {
+            const [
+              txn_no, type, date, party_id, party_name, subtotal, tax_amount, discount,
+              amount, paid_amount, balance_due, payment_type, status, notes,
+              party_phone, party_gstin, party_address, party_city, party_state, party_pincode,
+              staff_id, staff_code, staff_name, staff_commission_rate, staff_commission_amount,
+              salesman_id, salesman_code, salesman_name, salesman_commission_rate, salesman_commission_amount,
+              accountant_id, accountant_code, accountant_name, accountant_commission_rate, accountant_commission_amount,
+              eway_bill_no, eway_bill_date, eway_valid_until, vehicle_no,
+              transporter_name, transporter_id, transporter_doc_no, transport_mode,
+              approx_distance, supply_type, sub_type, id
+            ] = params;
+            const txn = (store.transactions || []).find(t => Number(t.id) === Number(id));
+            if (txn) {
+              Object.assign(txn, {
+                txn_no,
+                type,
+                date,
+                party_id,
+                party_name,
+                subtotal,
+                tax_amount,
+                discount,
+                amount,
+                paid_amount,
+                balance_due,
+                payment_type,
+                status,
+                notes,
+                party_phone: party_phone || '',
+                party_gstin: party_gstin || '',
+                party_address: party_address || '',
+                party_city: party_city || '',
+                party_state: party_state || 'Bihar',
+                party_pincode: party_pincode || '',
+                staff_id,
+                staff_code: staff_code || '',
+                staff_name: staff_name || '',
+                staff_commission_rate: parseFloat(staff_commission_rate) || 0,
+                staff_commission_amount: parseFloat(staff_commission_amount) || 0,
+                salesman_id,
+                salesman_code: salesman_code || '',
+                salesman_name: salesman_name || '',
+                salesman_commission_rate: parseFloat(salesman_commission_rate) || 0,
+                salesman_commission_amount: parseFloat(salesman_commission_amount) || 0,
+                accountant_id,
+                accountant_code: accountant_code || '',
+                accountant_name: accountant_name || '',
+                accountant_commission_rate: parseFloat(accountant_commission_rate) || 0,
+                accountant_commission_amount: parseFloat(accountant_commission_amount) || 0,
+                eway_bill_no: eway_bill_no || null,
+                eway_bill_date: eway_bill_date || null,
+                eway_valid_until: eway_valid_until || null,
+                vehicle_no: vehicle_no || '',
+                transporter_name: transporter_name || '',
+                transporter_id: transporter_id || '',
+                transporter_doc_no: transporter_doc_no || '',
+                transport_mode: transport_mode || 'Road',
+                approx_distance: parseFloat(approx_distance) || 0,
+                supply_type: supply_type || 'Outward',
+                sub_type: sub_type || 'Supply'
+              });
+              saveStore();
+              return { changes: 1 };
+            }
+            return { changes: 0 };
+          }
           if (cleanSql.includes('UPDATE transactions SET eway_bill_no = ?')) {
             const [
               eway_bill_no, eway_bill_date, eway_valid_until, vehicle_no,

@@ -27,12 +27,14 @@ import {
   CreditCard,
   Send,
   FileCheck2,
-  Menu
+  Menu,
+  Edit3
 } from 'lucide-react';
 
 export default function SalesInvoicesView({ 
   onOpenInvoiceModal, 
   onViewInvoice, 
+  onEditInvoice,
   subTab = 'invoices',
   onSelectSubTab,
   onToggleMobileSidebar
@@ -701,6 +703,17 @@ export default function SalesInvoicesView({
                             >
                               <FileText className="w-3.5 h-3.5 text-slate-500" />
                               <span>View / Print</span>
+                            </button>
+
+                            <button
+                              onClick={() => {
+                                if (onEditInvoice) onEditInvoice(txn.id);
+                                setActionMenuOpenId(null);
+                              }}
+                              className="w-full px-3 py-2 hover:bg-indigo-50 hover:text-indigo-600 flex items-center space-x-2 text-indigo-700 font-semibold"
+                            >
+                              <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
+                              <span>Update Bill</span>
                             </button>
 
                             {subTab === 'invoices' && (

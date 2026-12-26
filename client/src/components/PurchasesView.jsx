@@ -23,13 +23,15 @@ import {
   Eye,
   BarChart3,
   X,
-  Menu
+  Menu,
+  Edit3
 } from 'lucide-react';
 import CreatePurchaseInvoiceView from './CreatePurchaseInvoiceView';
 
 export default function PurchasesView({ 
   onOpenInvoiceModal, 
   onViewInvoice, 
+  onEditInvoice,
   subTab = 'invoices',
   onSelectSubTab,
   onToggleMobileSidebar
@@ -509,6 +511,16 @@ export default function PurchasesView({
                             >
                               <Printer className="w-3.5 h-3.5 text-slate-500" />
                               <span>View / Print</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                setActionMenuOpenId(null);
+                                if (onEditInvoice) onEditInvoice(t.id);
+                              }}
+                              className="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-indigo-700 font-semibold flex items-center space-x-2"
+                            >
+                              <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
+                              <span>Update Bill</span>
                             </button>
                             <button
                               onClick={(e) => handleDeleteTxn(t.id, e)}

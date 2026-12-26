@@ -52,6 +52,8 @@ export default function App() {
   // Modals
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [invoiceModalType, setInvoiceModalType] = useState('Sales Invoices');
+  const [editingTxnId, setEditingTxnId] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [selectedTxnId, setSelectedTxnId] = useState(null);
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
@@ -129,12 +131,18 @@ export default function App() {
   };
 
   const handleOpenInvoiceModal = (type = 'Sales Invoices') => {
+    setEditingTxnId(null);
     if (type === 'Purchase Bills' || type === 'Purchase Invoices' || type === 'Purchase Orders' || type === 'Payment Out' || type === 'Purchase Return' || type === 'Debit Note') {
       setActiveTab('purchases');
       setPurchasesSubTab('create');
       return;
     }
     setInvoiceModalType(type);
+    setIsInvoiceModalOpen(true);
+  };
+
+  const handleEditInvoice = (txnId) => {
+    setEditingTxnId(txnId);
     setIsInvoiceModalOpen(true);
   };
 
@@ -145,6 +153,8 @@ export default function App() {
 
   const handleInvoiceSuccess = (newTxnId) => {
     fetchDashboard();
+    setRefreshKey(prev => prev + 1);
+    setEditingTxnId(null);
     setSelectedTxnId(newTxnId);
     setIsPrintModalOpen(true);
   };
@@ -334,22 +344,24 @@ export default function App() {
 
           {activeTab === 'sales' && (
             <SalesInvoicesView 
-              key={`sales-${company?.id || 1}`}
+              key={`sales-${company?.id || 1}-${refreshKey}`}
               subTab={salesSubTab}
               onSelectSubTab={setSalesSubTab}
               onOpenInvoiceModal={handleOpenInvoiceModal}
               onViewInvoice={handleViewInvoice}
+              onEditInvoice={handleEditInvoice}
               onToggleMobileSidebar={() => setIsMobileSidebarOpen(prev => !prev)}
             />
           )}
 
           {activeTab === 'purchases' && (
             <PurchasesView 
-              key={`purchases-${company?.id || 1}`}
+              key={`purchases-${company?.id || 1}-${refreshKey}`}
               subTab={purchasesSubTab}
               onSelectSubTab={setPurchasesSubTab}
               onOpenInvoiceModal={handleOpenInvoiceModal}
               onViewInvoice={handleViewInvoice}
+              onEditInvoice={handleEditInvoice}
               onToggleMobileSidebar={() => setIsMobileSidebarOpen(prev => !prev)}
             />
           )}
@@ -432,7 +444,11 @@ export default function App() {
       <CreateInvoiceModal 
         isOpen={isInvoiceModalOpen}
         initialType={invoiceModalType}
-        onClose={() => setIsInvoiceModalOpen(false)}
+        editTxnId={editingTxnId}
+        onClose={() => {
+          setIsInvoiceModalOpen(false);
+          setEditingTxnId(null);
+        }}
         onSuccess={handleInvoiceSuccess}
         currentUser={currentUser}
         company={company}

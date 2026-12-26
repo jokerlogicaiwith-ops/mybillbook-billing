@@ -1485,6 +1485,274 @@ app.post('/api/transactions', (req, res) => {
   }
 });
 
+// Update an existing transaction (Edit / Update Bill)
+app.put('/api/transactions/:id', (req, res) => {
+  const txnId = Number(req.params.id);
+  const transaction = db.transaction(() => {
+    const existing = db.prepare('SELECT * FROM transactions WHERE id = ?').get(txnId);
+    if (!existing) {
+      const err = new Error('Transaction not found');
+      err.status = 404;
+      throw err;
+    }
+
+    const oldItems = db.prepare('SELECT * FROM transaction_items WHERE transaction_id = ?').all(txnId) || [];
+
+    // 1. Reverse old stock adjustments
+    for (const oldItem of oldItems) {
+      if (oldItem.item_id) {
+        if (existing.type === 'Sales Invoices') {
+          db.prepare('UPDATE items SET stock_qty = stock_qty + ? WHERE id = ?')
+            .run(parseFloat(oldItem.quantity) || 0, oldItem.item_id);
+        } else if (existing.type === 'Purchase Bills' || existing.type === 'Purchase Invoices') {
+          db.prepare('UPDATE items SET stock_qty = stock_qty - ? WHERE id = ?')
+            .run(parseFloat(oldItem.quantity) || 0, oldItem.item_id);
+        }
+      }
+    }
+
+    // 2. Reverse old party balance
+    const oldPaid = parseFloat(existing.paid_amount) || 0;
+    const oldBalanceDue = parseFloat(existing.balance_due) || 0;
+    if (existing.party_id) {
+      if (existing.type === 'Sales Invoices') {
+        db.prepare('UPDATE parties SET current_balance = current_balance - ? WHERE id = ?')
+          .run(oldBalanceDue, existing.party_id);
+      } else if (existing.type === 'Payment In') {
+        db.prepare('UPDATE parties SET current_balance = current_balance + ? WHERE id = ?')
+          .run(oldPaid, existing.party_id);
+      } else if (existing.type === 'Purchase Bills' || existing.type === 'Purchase Invoices') {
+        db.prepare('UPDATE parties SET current_balance = current_balance + ? WHERE id = ?')
+          .run(oldBalanceDue, existing.party_id);
+      } else if (existing.type === 'Payment Out') {
+        db.prepare('UPDATE parties SET current_balance = current_balance - ? WHERE id = ?')
+          .run(oldPaid, existing.party_id);
+      }
+    }
+
+    // 3. Reverse old cash/bank balance
+    const companyId = req.body.company_id ? Number(req.body.company_id) : (existing.company_id || getActiveCompanyId(req));
+    if (oldPaid > 0) {
+      const bankAcct = db.prepare('SELECT id FROM bank_accounts WHERE company_id = ? LIMIT 1').get(companyId);
+      if (bankAcct && bankAcct.id) {
+        if (existing.type === 'Sales Invoices' || existing.type === 'Payment In') {
+          db.prepare('UPDATE bank_accounts SET balance = balance - ? WHERE id = ?').run(oldPaid, bankAcct.id);
+        } else if (existing.type === 'Purchase Bills' || existing.type === 'Purchase Invoices' || existing.type === 'Payment Out') {
+          db.prepare('UPDATE bank_accounts SET balance = balance + ? WHERE id = ?').run(oldPaid, bankAcct.id);
+        }
+      }
+    }
+
+    // 4. Delete old line items
+    db.prepare('DELETE FROM transaction_items WHERE transaction_id = ?').run(txnId);
+
+    const {
+      txn_no,
+      type,
+      date,
+      party_id,
+      party_name,
+      party_phone,
+      party_gstin,
+      party_address,
+      party_city,
+      party_state,
+      party_pincode,
+      subtotal,
+      tax_amount,
+      discount,
+      amount,
+      paid_amount,
+      payment_type,
+      notes,
+      staff_id,
+      staff_code,
+      staff_name,
+      staff_commission_rate,
+      salesman_id,
+      salesman_code,
+      salesman_name,
+      salesman_commission_rate,
+      accountant_id,
+      accountant_code,
+      accountant_name,
+      accountant_commission_rate,
+      eway_bill_no,
+      eway_bill_date,
+      eway_valid_until,
+      vehicle_no,
+      transporter_name,
+      transporter_id,
+      transporter_doc_no,
+      transport_mode,
+      approx_distance,
+      supply_type,
+      sub_type,
+      items
+    } = req.body;
+
+    const finalType = type || existing.type;
+    const finalNo = txn_no || existing.txn_no;
+    const totalAmt = parseFloat(amount) || 0;
+    const paidAmt = parseFloat(paid_amount) || 0;
+    const balanceDue = Math.max(0, totalAmt - paidAmt);
+    const status = balanceDue === 0 ? 'Paid' : (paidAmt > 0 ? 'Partial' : 'Unpaid');
+
+    const finalSalesmanId = salesman_id ? Number(salesman_id) : (staff_id ? Number(staff_id) : null);
+    const finalSalesmanCode = salesman_code || staff_code || '';
+    const finalSalesmanName = salesman_name || staff_name || '';
+    const finalSalesmanRate = parseFloat(salesman_commission_rate !== undefined ? salesman_commission_rate : staff_commission_rate) || 0;
+    const finalSalesmanAmt = (totalAmt * finalSalesmanRate) / 100;
+
+    const finalAccountantId = accountant_id ? Number(accountant_id) : null;
+    const finalAccountantCode = accountant_code || '';
+    const finalAccountantName = accountant_name || '';
+    const finalAccountantRate = parseFloat(accountant_commission_rate) || 0;
+    const finalAccountantAmt = (totalAmt * finalAccountantRate) / 100;
+
+    // 5. Update transaction row
+    db.prepare(`
+      UPDATE transactions SET
+        txn_no = ?, type = ?, date = ?, party_id = ?, party_name = ?, subtotal = ?, tax_amount = ?, discount = ?,
+        amount = ?, paid_amount = ?, balance_due = ?, payment_type = ?, status = ?, notes = ?,
+        party_phone = ?, party_gstin = ?, party_address = ?, party_city = ?, party_state = ?, party_pincode = ?,
+        staff_id = ?, staff_code = ?, staff_name = ?, staff_commission_rate = ?, staff_commission_amount = ?,
+        salesman_id = ?, salesman_code = ?, salesman_name = ?, salesman_commission_rate = ?, salesman_commission_amount = ?,
+        accountant_id = ?, accountant_code = ?, accountant_name = ?, accountant_commission_rate = ?, accountant_commission_amount = ?,
+        eway_bill_no = ?, eway_bill_date = ?, eway_valid_until = ?, vehicle_no = ?,
+        transporter_name = ?, transporter_id = ?, transporter_doc_no = ?, transport_mode = ?,
+        approx_distance = ?, supply_type = ?, sub_type = ?
+      WHERE id = ?
+    `).run(
+      finalNo,
+      finalType,
+      date || existing.date,
+      party_id || null,
+      party_name || existing.party_name,
+      parseFloat(subtotal) || 0,
+      parseFloat(tax_amount) || 0,
+      parseFloat(discount) || 0,
+      totalAmt,
+      paidAmt,
+      balanceDue,
+      payment_type || 'Credit',
+      status,
+      notes || '',
+      party_phone || '',
+      party_gstin || '',
+      party_address || '',
+      party_city || '',
+      party_state || 'Bihar',
+      party_pincode || '',
+      finalSalesmanId,
+      finalSalesmanCode,
+      finalSalesmanName,
+      finalSalesmanRate,
+      finalSalesmanAmt,
+      finalSalesmanId,
+      finalSalesmanCode,
+      finalSalesmanName,
+      finalSalesmanRate,
+      finalSalesmanAmt,
+      finalAccountantId,
+      finalAccountantCode,
+      finalAccountantName,
+      finalAccountantRate,
+      finalAccountantAmt,
+      eway_bill_no || null,
+      eway_bill_date || null,
+      eway_valid_until || null,
+      vehicle_no || '',
+      transporter_name || '',
+      transporter_id || '',
+      transporter_doc_no || '',
+      transport_mode || 'Road',
+      parseFloat(approx_distance) || 0,
+      supply_type || 'Outward',
+      sub_type || 'Supply',
+      txnId
+    );
+
+    // 6. Insert updated line items and adjust stock
+    if (items && Array.isArray(items)) {
+      const insertItemStmt = db.prepare(`
+        INSERT INTO transaction_items (
+          transaction_id, item_id, item_name, hsn_code, quantity, unit, rate, discount, tax_rate, tax_amount, total
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      for (const item of items) {
+        insertItemStmt.run(
+          txnId,
+          item.item_id || null,
+          item.item_name || 'Item',
+          item.hsn_code || '',
+          parseFloat(item.quantity) || 1,
+          item.unit || 'PCS',
+          parseFloat(item.rate) || 0,
+          parseFloat(item.discount) || 0,
+          parseFloat(item.tax_rate) || 0,
+          parseFloat(item.tax_amount) || 0,
+          parseFloat(item.total) || 0
+        );
+
+        if (item.item_id) {
+          if (finalType === 'Sales Invoices') {
+            db.prepare('UPDATE items SET stock_qty = stock_qty - ? WHERE id = ?')
+              .run(parseFloat(item.quantity) || 0, item.item_id);
+          } else if (finalType === 'Purchase Bills' || finalType === 'Purchase Invoices') {
+            db.prepare('UPDATE items SET stock_qty = stock_qty + ? WHERE id = ?')
+              .run(parseFloat(item.quantity) || 0, item.item_id);
+          }
+        }
+      }
+    }
+
+    // 7. Apply new party balance
+    if (party_id) {
+      if (finalType === 'Sales Invoices') {
+        db.prepare('UPDATE parties SET current_balance = current_balance + ? WHERE id = ?')
+          .run(balanceDue, party_id);
+      } else if (finalType === 'Payment In') {
+        db.prepare('UPDATE parties SET current_balance = current_balance - ? WHERE id = ?')
+          .run(paidAmt, party_id);
+      } else if (finalType === 'Purchase Bills' || finalType === 'Purchase Invoices') {
+        db.prepare('UPDATE parties SET current_balance = current_balance - ? WHERE id = ?')
+          .run(balanceDue, party_id);
+      } else if (finalType === 'Payment Out') {
+        db.prepare('UPDATE parties SET current_balance = current_balance + ? WHERE id = ?')
+          .run(paidAmt, party_id);
+      }
+    }
+
+    // 8. Apply new cash/bank balance
+    if (paidAmt > 0) {
+      let bankAcct = db.prepare('SELECT id FROM bank_accounts WHERE company_id = ? LIMIT 1').get(companyId);
+      if (!bankAcct) {
+        const created = db.prepare('INSERT INTO bank_accounts (name, account_number, ifsc, balance, company_id) VALUES (?, ?, ?, ?, ?)')
+          .run('Cash in Hand', 'CASH', '', 0, companyId);
+        bankAcct = { id: created.lastInsertRowid };
+      }
+      if (bankAcct && bankAcct.id) {
+        if (finalType === 'Sales Invoices' || finalType === 'Payment In') {
+          db.prepare('UPDATE bank_accounts SET balance = balance + ? WHERE id = ?').run(paidAmt, bankAcct.id);
+        } else if (finalType === 'Purchase Bills' || finalType === 'Purchase Invoices' || finalType === 'Payment Out') {
+          db.prepare('UPDATE bank_accounts SET balance = balance - ? WHERE id = ?').run(paidAmt, bankAcct.id);
+        }
+      }
+    }
+
+    return { id: txnId, txn_no: finalNo, success: true };
+  });
+
+  try {
+    const result = transaction();
+    res.json(result);
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message });
+  }
+});
+
 // 6. UPI QR Code Generator
 app.get('/api/qrcode', async (req, res) => {
   try {
