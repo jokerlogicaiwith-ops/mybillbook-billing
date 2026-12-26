@@ -28,7 +28,7 @@ export default function App() {
   }
 
   const urlAction = searchParams.get('action');
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'purchases');
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'dashboard');
   const [salesSubTab, setSalesSubTab] = useState('invoices');
   const [itemsSubTab, setItemsSubTab] = useState('inventory');
   const [purchasesSubTab, setPurchasesSubTab] = useState(urlAction === 'create' ? 'create' : (searchParams.get('sub') || 'invoices'));
@@ -187,6 +187,7 @@ export default function App() {
       case 'reports': return 'Business Reports & GST';
       case 'cash-bank': return 'Cash & Bank Accounts';
       case 'e-invoicing': return 'E-Invoicing & E-Way Bills';
+      case 'mycashflo': return 'MyCashFlo';
       case 'pos-billing': return 'Point of Sale (POS) Billing';
       case 'ai-collections': return 'Payment Reminders & AI Collections';
       case 'settings': return 'Business Settings';
@@ -261,7 +262,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 ml-0 lg:ml-64 flex flex-col min-h-screen w-full max-w-full overflow-x-hidden">
+      <div className="flex-1 ml-0 lg:ml-60 flex flex-col min-h-screen w-full max-w-full overflow-x-hidden">
         {activeTab !== 'sales' && activeTab !== 'items' && activeTab !== 'purchases' && (
           <Header 
             title={getPageTitle()} 
@@ -347,9 +348,11 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'cash-bank' && (
+          {(activeTab === 'cash-bank' || activeTab === 'mycashflo') && (
             <div className="p-6 max-w-5xl mx-auto space-y-6">
-              <h2 className="text-xl font-bold text-slate-900">Cash & Bank Accounts ({company?.name || 'Active Business'})</h2>
+              <h2 className="text-xl font-bold text-slate-900">
+                {activeTab === 'mycashflo' ? 'MyCashFlo — Cashflow & Liquidity' : 'Cash & Bank Accounts'} ({company?.name || 'Active Business'})
+              </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-white border rounded-xl p-5 shadow-2xs">
                   <span className="text-xs font-bold text-slate-500 uppercase">Available Liquid Balance</span>

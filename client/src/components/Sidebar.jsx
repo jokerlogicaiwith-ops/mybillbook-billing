@@ -14,16 +14,15 @@ import {
   ShieldCheck,
   Award,
   Sparkles,
-  Receipt,
   FileSpreadsheet,
   Repeat,
   ScanLine,
   Users2,
   Check,
-  Pencil,
   Smartphone,
-  Download,
   Monitor,
+  RefreshCw,
+  ArrowDown,
   X
 } from 'lucide-react';
 import CreateBusinessModal from './CreateBusinessModal';
@@ -55,14 +54,20 @@ export default function Sidebar({
   const [isCreateBusinessModalOpen, setIsCreateBusinessModalOpen] = useState(false);
   const [isEditBusinessModalOpen, setIsEditBusinessModalOpen] = useState(false);
   const [companyToEdit, setCompanyToEdit] = useState(null);
-  const [salesExpanded, setSalesExpanded] = useState(true);
-  const [itemsExpanded, setItemsExpanded] = useState(true);
-  const [purchasesExpanded, setPurchasesExpanded] = useState(true);
+  const [salesExpanded, setSalesExpanded] = useState(activeTab === 'sales');
+  const [itemsExpanded, setItemsExpanded] = useState(activeTab === 'items');
+  const [purchasesExpanded, setPurchasesExpanded] = useState(activeTab === 'purchases');
   const [showMoreAccounting, setShowMoreAccounting] = useState(false);
 
   useEffect(() => {
     fetchCompanies();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'sales') setSalesExpanded(true);
+    if (activeTab === 'items') setItemsExpanded(true);
+    if (activeTab === 'purchases') setPurchasesExpanded(true);
+  }, [activeTab]);
 
   const fetchCompanies = async () => {
     try {
@@ -167,67 +172,47 @@ export default function Sidebar({
       />
     )}
 
-    <aside className={`w-64 bg-[#111625] text-slate-300 flex flex-col h-screen fixed left-0 top-0 select-none border-r border-slate-800/90 z-50 font-sans transition-transform duration-300 ease-in-out ${isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}`}>
-      {/* 1. Business Header matching screenshot with Switcher Dropdown */}
-      <div className="p-3 border-b border-slate-800/60 relative">
-        <div className="flex items-center justify-between gap-1.5 p-1 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 transition">
-          {/* Company Details (Click to toggle company switcher dropdown) */}
+    <aside className={`w-60 bg-[#121625] text-slate-300 flex flex-col h-screen fixed left-0 top-0 select-none z-50 font-sans transition-transform duration-300 ease-in-out ${isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}`}>
+      {/* 1. Business Header matching myBillBook */}
+      <div className="px-4 pt-3.5 pb-2 relative">
+        <div className="flex items-center justify-between gap-2">
           <div 
             onClick={() => {
               fetchCompanies();
               setCompanyDropdownOpen(!companyDropdownOpen);
             }}
-            className="flex items-center space-x-2.5 min-w-0 flex-1 cursor-pointer group p-1 rounded-lg hover:bg-slate-800/50 transition"
+            className="flex items-center space-x-3 min-w-0 flex-1 cursor-pointer group py-1 rounded-lg hover:bg-white/5 transition"
             title="Click to switch business"
           >
             {company?.logo_url ? (
               <img 
                 src={company.logo_url} 
                 alt="Logo" 
-                className="w-9 h-9 rounded-full object-cover shadow-sm shrink-0 border border-amber-400/50" 
+                className="w-9 h-9 rounded-full object-cover shrink-0" 
               />
             ) : (
-              <div className="w-9 h-9 rounded-full bg-[#1d4ed8] text-white font-bold flex items-center justify-center text-base shadow-sm shrink-0">
+              <div className="w-9 h-9 rounded-full bg-[#0095d9] text-white font-semibold flex items-center justify-center text-base shrink-0">
                 {company?.name ? company.name.charAt(0).toUpperCase() : 'A'}
               </div>
             )}
             <div className="overflow-hidden min-w-0 flex-1">
               <div className="flex items-center space-x-1">
-                <h2 className="font-semibold text-white text-xs tracking-wide truncate group-hover:text-blue-200">
-                  {company?.name || 'Business'}
+                <h2 className="font-semibold text-white text-[13px] tracking-wide truncate group-hover:text-sky-200 uppercase">
+                  {company?.name || 'APOORV'}
                 </h2>
-                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform shrink-0 ${companyDropdownOpen ? 'rotate-180 text-white' : ''}`} />
               </div>
-              <p className="text-[11px] text-slate-400 font-mono truncate">
+              <p className="text-[11px] text-slate-400 truncate mt-0.5">
                 {company?.phone || ''}
               </p>
             </div>
           </div>
 
-          {/* Settings ⚙️ button matching screenshot */}
-          <button
-            type="button"
-            title="Business & Invoice Settings (सेटिंग्स)"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleNavTab('settings');
-            }}
-            className={`p-2 rounded-lg border transition shrink-0 cursor-pointer ${
-              activeTab === 'settings' 
-                ? 'bg-blue-600 text-white border-blue-500 shadow-sm' 
-                : 'bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700 border-slate-700/80'
-            }`}
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-
-          {/* Mobile Close (X) button */}
           {onClose && (
             <button
               type="button"
               title="Close Menu"
               onClick={onClose}
-              className="lg:hidden p-2 rounded-lg bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700 border border-slate-700/80 shrink-0 cursor-pointer"
+              className="lg:hidden p-1.5 rounded-lg bg-slate-800/80 text-slate-400 hover:text-white border border-slate-700/80 shrink-0 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -265,7 +250,7 @@ export default function Sidebar({
                       {isActive && <Check className="w-3.5 h-3.5 text-blue-600 mr-1" />}
                       <button
                         type="button"
-                        title="Business & Invoice Settings (सेटिंग्स)"
+                        title="Business & Invoice Settings"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSwitchCompany(c.id);
@@ -299,27 +284,28 @@ export default function Sidebar({
         )}
       </div>
 
-      {/* 2. Main Action Button: + Create Sales Invoice ▾ matching screenshot */}
-      <div className="p-3 relative">
-        <div className="flex rounded-lg shadow-xs overflow-hidden bg-[#e2e8f0] hover:bg-white transition-colors">
+      {/* 2. Main Action Button: + Create Sales Invoice ▾ matching myBillBook */}
+      <div className="px-3.5 py-2 relative">
+        <div className="flex rounded-md overflow-hidden bg-[#f1efff] hover:bg-white transition-colors shadow-xs">
           <button 
             onClick={() => onOpenInvoiceModal('Sales Invoices')}
-            className="flex-1 py-2.5 px-3 bg-[#e2e8f0] text-slate-900 font-bold text-xs flex items-center justify-center space-x-1.5 hover:bg-slate-200 transition border-r border-slate-300"
+            className="flex-1 py-2 px-3 text-[#26204d] font-semibold text-[12px] flex items-center justify-center space-x-1.5 hover:bg-white/80 transition border-r border-[#dcd7f7] cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-slate-800 stroke-[2.5]" />
+            <Plus className="w-3.5 h-3.5 text-[#3730a3] stroke-[2.2]" />
             <span>Create Sales Invoice</span>
           </button>
           <button 
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="px-2 bg-[#e2e8f0] text-slate-700 hover:bg-slate-200 flex items-center justify-center transition"
+            className="px-2.5 text-[#3730a3] hover:bg-white/80 flex items-center justify-center transition cursor-pointer"
+            title="More create options"
           >
-            <ChevronDown className="w-4 h-4 text-slate-700" />
+            <ChevronDown className="w-3.5 h-3.5" />
           </button>
         </div>
 
         {/* Dropdown Menu */}
         {dropdownOpen && (
-          <div className="absolute top-14 left-3 right-3 bg-white text-slate-800 rounded-lg shadow-xl py-1 z-50 text-xs font-medium border border-slate-200 animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="absolute top-13 left-3.5 right-3.5 bg-white text-slate-800 rounded-lg shadow-xl py-1 z-50 text-xs font-medium border border-slate-200 animate-in fade-in slide-in-from-top-1 duration-150">
             <button 
               onClick={() => { onOpenInvoiceModal('Sales Invoices'); setDropdownOpen(false); }}
               className="w-full text-left px-3 py-2 hover:bg-indigo-50 hover:text-indigo-600 flex items-center justify-between"
@@ -353,24 +339,24 @@ export default function Sidebar({
       </div>
 
       {/* 3. Navigation List */}
-      <div className="flex-1 overflow-y-auto px-2 space-y-4 py-1 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto px-2.5 space-y-5 py-2 custom-scrollbar">
         {/* GENERAL Section */}
         <div>
-          <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+          <div className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400/80 mb-2">
             GENERAL
           </div>
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             {/* Dashboard */}
             <button
               onClick={() => handleNavTab('dashboard')}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
                 activeTab === 'dashboard' 
-                  ? 'bg-[#232f4b] text-white shadow-xs font-semibold' 
-                  : 'hover:bg-slate-800/60 text-slate-300 hover:text-white'
+                  ? 'bg-[#313358] text-white font-medium' 
+                  : 'hover:bg-white/5 text-slate-300 hover:text-white'
               }`}
             >
               <div className="flex items-center space-x-3">
-                <LayoutDashboard className={`w-4 h-4 ${activeTab === 'dashboard' ? 'text-blue-400' : 'text-slate-400'}`} />
+                <LayoutDashboard className={`w-4 h-4 ${activeTab === 'dashboard' ? 'text-white' : 'text-slate-400'}`} />
                 <span>Dashboard</span>
               </div>
             </button>
@@ -378,56 +364,18 @@ export default function Sidebar({
             {/* Parties */}
             <button
               onClick={() => handleNavTab('parties')}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
                 activeTab === 'parties' 
-                  ? 'bg-[#232f4b] text-white shadow-xs font-semibold' 
-                  : 'hover:bg-slate-800/60 text-slate-300 hover:text-white'
+                  ? 'bg-[#313358] text-white font-medium' 
+                  : 'hover:bg-white/5 text-slate-300 hover:text-white'
               }`}
             >
               <div className="flex items-center space-x-3">
-                <Users className={`w-4 h-4 ${activeTab === 'parties' ? 'text-blue-400' : 'text-slate-400'}`} />
+                <Users className={`w-4 h-4 ${activeTab === 'parties' ? 'text-white' : 'text-slate-400'}`} />
                 <span>Parties</span>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             </button>
-
-            {/* Staff & Users */}
-            <button
-              onClick={() => handleNavTab('staff')}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                activeTab === 'staff' || activeTab === 'manage-users' || activeTab === 'staff-payroll'
-                  ? 'bg-[#232f4b] text-white shadow-xs font-semibold' 
-                  : 'hover:bg-slate-800/60 text-slate-300 hover:text-white'
-              }`}
-            >
-              <div className="flex items-center space-x-3">
-                <Users2 className={`w-4 h-4 ${activeTab === 'staff' || activeTab === 'manage-users' ? 'text-indigo-400' : 'text-slate-400'}`} />
-                <span>Staff & Users (स्टाफ)</span>
-              </div>
-              <span className="text-[10px] bg-indigo-900/60 text-indigo-300 font-bold px-1.5 py-0.2 rounded border border-indigo-700/50">
-                New
-              </span>
-            </button>
-
-            {/* My Staff / Accountant Personal Portal */}
-            {currentUser && !currentUser.is_admin && (
-              <button
-                onClick={() => handleNavTab('staff-portal')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                  activeTab === 'staff-portal' 
-                    ? 'bg-indigo-900/50 text-white shadow-xs font-semibold border border-indigo-700/60' 
-                    : 'hover:bg-slate-800/60 text-indigo-300 hover:text-white'
-                }`}
-              >
-                <div className="flex items-center space-x-3">
-                  <Award className={`w-4 h-4 ${activeTab === 'staff-portal' ? 'text-amber-400' : 'text-amber-500'}`} />
-                  <span className="font-bold">My Portal (मेरा कमीशन)</span>
-                </div>
-                <span className="text-[10px] bg-emerald-900/60 text-emerald-300 font-bold px-1.5 py-0.2 rounded border border-emerald-700/50">
-                  {currentUser.commission_rate}%
-                </span>
-              </button>
-            )}
 
             {/* Items (Accordion with Chevron) */}
             <div>
@@ -436,15 +384,15 @@ export default function Sidebar({
                   setItemsExpanded(!itemsExpanded);
                   setActiveTab('items');
                 }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
                   activeTab === 'items'
-                    ? 'text-white' 
-                    : 'hover:bg-slate-800/60 text-slate-300 hover:text-white'
+                    ? 'bg-[#313358] text-white font-medium' 
+                    : 'hover:bg-white/5 text-slate-300 hover:text-white'
                 }`}
               >
                 <div className="flex items-center space-x-3">
-                  <Boxes className={`w-4 h-4 ${activeTab === 'items' ? 'text-blue-400' : 'text-slate-400'}`} />
-                  <span className="font-semibold">Items</span>
+                  <Boxes className={`w-4 h-4 ${activeTab === 'items' ? 'text-white' : 'text-slate-400'}`} />
+                  <span>Items</span>
                 </div>
                 {itemsExpanded ? (
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
@@ -453,19 +401,18 @@ export default function Sidebar({
                 )}
               </button>
 
-              {/* Items Submenu */}
               {itemsExpanded && (
-                <div className="mt-0.5 ml-4 pl-3 border-l border-slate-700/60 space-y-0.5 animate-in fade-in duration-150">
+                <div className="mt-1 ml-4 pl-3 border-l border-slate-700/60 space-y-0.5 animate-in fade-in duration-150">
                   {itemsSubmenuItems.map((sub) => {
                     const isSelected = activeTab === 'items' && itemsSubTab === sub.id;
                     return (
                       <button
                         key={sub.id}
                         onClick={() => handleSelectItemsSubItem(sub.id)}
-                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-[11px] transition-all flex items-center justify-between ${
+                        className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs transition-all flex items-center justify-between ${
                           isSelected
-                            ? 'bg-[#25324e] text-white font-semibold shadow-xs'
-                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                            ? 'bg-[#252a48] text-white font-medium'
+                            : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
                         }`}
                       >
                         <span className="truncate">{sub.label}</span>
@@ -483,15 +430,15 @@ export default function Sidebar({
                   setSalesExpanded(!salesExpanded);
                   setActiveTab('sales');
                 }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
                   activeTab === 'sales'
-                    ? 'text-white' 
-                    : 'hover:bg-slate-800/60 text-slate-300 hover:text-white'
+                    ? 'bg-[#313358] text-white font-medium' 
+                    : 'hover:bg-white/5 text-slate-300 hover:text-white'
                 }`}
               >
                 <div className="flex items-center space-x-3">
-                  <Tag className={`w-4 h-4 ${activeTab === 'sales' ? 'text-indigo-400' : 'text-slate-400'}`} />
-                  <span className="font-semibold">Sales</span>
+                  <Tag className={`w-4 h-4 ${activeTab === 'sales' ? 'text-white' : 'text-slate-400'}`} />
+                  <span>Sales</span>
                 </div>
                 {salesExpanded ? (
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
@@ -500,7 +447,6 @@ export default function Sidebar({
                 )}
               </button>
 
-              {/* Submenu under Sales matching MyBillBook */}
               {salesExpanded && (
                 <div className="space-y-0.5 my-1">
                   {salesSubmenuItems.map((sub) => {
@@ -509,15 +455,15 @@ export default function Sidebar({
                       <button
                         key={sub.id}
                         onClick={() => handleSelectSalesSubItem(sub.id)}
-                        className={`w-full flex items-center justify-between pl-8 pr-3 py-2 rounded-xl text-xs transition-all ${
+                        className={`w-full flex items-center justify-between pl-9 pr-3 py-1.5 rounded-lg text-xs transition-all ${
                           isSubActive 
-                            ? 'bg-[#25324e] text-white font-semibold shadow-xs' 
-                            : 'text-slate-300/80 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-[#252a48] text-white font-medium' 
+                            : 'text-slate-400 hover:text-white hover:bg-white/5'
                         }`}
                       >
                         <span className="truncate">{sub.label}</span>
                         {sub.hasAiBadge && (
-                          <span className="inline-flex items-center space-x-0.5 bg-[#ea580c] text-white text-[9px] font-black px-1.5 py-0.5 rounded-full shadow-xs">
+                          <span className="inline-flex items-center space-x-0.5 bg-[#ea580c] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
                             <Sparkles className="w-2.5 h-2.5" />
                             <span>AI</span>
                           </span>
@@ -529,22 +475,22 @@ export default function Sidebar({
               )}
             </div>
 
-            {/* Purchases (Accordion with Chevron) matching MyBillBook screenshot */}
+            {/* Purchases (Accordion with Chevron) */}
             <div>
               <button
                 onClick={() => {
                   setPurchasesExpanded(!purchasesExpanded);
                   setActiveTab('purchases');
                 }}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
                   activeTab === 'purchases'
-                    ? 'text-white' 
-                    : 'hover:bg-slate-800/60 text-slate-300 hover:text-white'
+                    ? 'bg-[#313358] text-white font-medium' 
+                    : 'hover:bg-white/5 text-slate-300 hover:text-white'
                 }`}
               >
                 <div className="flex items-center space-x-3">
-                  <ShoppingBag className={`w-4 h-4 ${activeTab === 'purchases' ? 'text-indigo-400' : 'text-slate-400'}`} />
-                  <span className="font-semibold">Purchases</span>
+                  <ShoppingBag className={`w-4 h-4 ${activeTab === 'purchases' ? 'text-white' : 'text-slate-400'}`} />
+                  <span>Purchases</span>
                 </div>
                 {purchasesExpanded ? (
                   <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
@@ -553,7 +499,6 @@ export default function Sidebar({
                 )}
               </button>
 
-              {/* Submenu under Purchases matching MyBillBook screenshot */}
               {purchasesExpanded && (
                 <div className="space-y-0.5 my-1">
                   {purchasesSubmenuItems.map((sub) => {
@@ -562,10 +507,10 @@ export default function Sidebar({
                       <button
                         key={sub.id}
                         onClick={() => handleSelectPurchasesSubItem(sub.id)}
-                        className={`w-full flex items-center justify-between pl-8 pr-3 py-2 rounded-xl text-xs transition-all ${
+                        className={`w-full flex items-center justify-between pl-9 pr-3 py-1.5 rounded-lg text-xs transition-all ${
                           isSubActive 
-                            ? 'bg-[#25324e] text-white font-semibold shadow-xs' 
-                            : 'text-slate-300/80 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-[#252a48] text-white font-medium' 
+                            : 'text-slate-400 hover:text-white hover:bg-white/5'
                         }`}
                       >
                         <span className="truncate">{sub.label}</span>
@@ -579,73 +524,146 @@ export default function Sidebar({
             {/* Reports */}
             <button
               onClick={() => handleNavTab('reports')}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
                 activeTab === 'reports' 
-                  ? 'bg-[#232f4b] text-white shadow-xs font-semibold' 
-                  : 'hover:bg-slate-800/60 text-slate-300 hover:text-white'
+                  ? 'bg-[#313358] text-white font-medium' 
+                  : 'hover:bg-white/5 text-slate-300 hover:text-white'
               }`}
             >
               <div className="flex items-center space-x-3">
-                <BarChart3 className={`w-4 h-4 ${activeTab === 'reports' ? 'text-blue-400' : 'text-slate-400'}`} />
+                <BarChart3 className={`w-4 h-4 ${activeTab === 'reports' ? 'text-white' : 'text-slate-400'}`} />
                 <span>Reports</span>
               </div>
             </button>
           </div>
         </div>
 
-        {/* ACCOUNTING SOLUTIONS Section matching screenshot */}
+        {/* ACCOUNTING SOLUTIONS Section */}
         <div>
-          <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+          <div className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400/80 mb-2">
             ACCOUNTING SOLUTIONS
           </div>
-          <div className="space-y-0.5">
+          <div className="space-y-1">
+            {/* MyCashFlo */}
             <button
-              onClick={() => handleNavTab('cash-bank')}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                activeTab === 'cash-bank' 
-                  ? 'bg-[#232f4b] text-white shadow-xs font-semibold' 
-                  : 'hover:bg-slate-800/60 text-slate-300 hover:text-white'
+              onClick={() => handleNavTab('mycashflo')}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
+                activeTab === 'mycashflo' 
+                  ? 'bg-[#313358] text-white font-medium' 
+                  : 'hover:bg-white/5 text-slate-300 hover:text-white'
               }`}
             >
               <div className="flex items-center space-x-3">
-                <Building2 className={`w-4 h-4 ${activeTab === 'cash-bank' ? 'text-blue-400' : 'text-slate-400'}`} />
+                <RefreshCw className={`w-4 h-4 ${activeTab === 'mycashflo' ? 'text-white' : 'text-slate-400'}`} />
+                <span>MyCashFlo</span>
+              </div>
+              <span className="bg-[#f43f5e] text-white text-[10px] font-semibold px-2 py-0.5 rounded-full leading-none">
+                New
+              </span>
+            </button>
+
+            {/* Cash & Bank */}
+            <button
+              onClick={() => handleNavTab('cash-bank')}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
+                activeTab === 'cash-bank' 
+                  ? 'bg-[#313358] text-white font-medium' 
+                  : 'hover:bg-white/5 text-slate-300 hover:text-white'
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <Building2 className={`w-4 h-4 ${activeTab === 'cash-bank' ? 'text-white' : 'text-slate-400'}`} />
                 <span>Cash & Bank</span>
               </div>
             </button>
 
-            {/* Scroll for more options pill matching screenshot */}
-            <div className="pt-1.5 px-3">
+            {/* E-Invoicing */}
+            <button
+              onClick={() => handleNavTab('e-invoicing')}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
+                activeTab === 'e-invoicing' 
+                  ? 'bg-[#313358] text-white font-medium' 
+                  : 'hover:bg-white/5 text-slate-300 hover:text-white'
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <FileSpreadsheet className={`w-4 h-4 ${activeTab === 'e-invoicing' ? 'text-white' : 'text-slate-400'}`} />
+                <span>E-Invoicing</span>
+              </div>
+            </button>
+
+            {/* Scroll for more options pill */}
+            <div className="pt-2 px-2 flex justify-center">
               <button
                 onClick={() => setShowMoreAccounting(!showMoreAccounting)}
-                className="w-full py-1 px-2.5 rounded-full bg-[#1e293b]/80 hover:bg-[#1e293b] text-[10px] font-semibold text-slate-300 flex items-center justify-center space-x-1 shadow-2xs border border-slate-700/40 transition"
+                className="py-1.5 px-3.5 rounded-full bg-[#24293d] hover:bg-[#2d334d] text-[11px] font-medium text-slate-200 flex items-center justify-center space-x-1.5 transition cursor-pointer"
               >
                 <span>Scroll for more options</span>
-                <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${showMoreAccounting ? 'rotate-180' : ''}`} />
+                <ArrowDown className={`w-3 h-3 text-slate-300 transition-transform ${showMoreAccounting ? 'rotate-180' : ''}`} />
               </button>
             </div>
 
             {showMoreAccounting && (
-              <div className="space-y-0.5 pt-1.5 animate-in fade-in duration-150">
+              <div className="space-y-1 pt-2 animate-in fade-in duration-150">
                 <button
-                  onClick={() => handleNavTab('e-invoicing')}
-                  className="w-full flex items-center space-x-3 px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-slate-800/50"
+                  onClick={() => handleNavTab('staff')}
+                  className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs ${
+                    activeTab === 'staff' ? 'bg-[#313358] text-white font-medium' : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  }`}
                 >
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-slate-500" />
-                  <span>E-Invoicing</span>
+                  <div className="flex items-center space-x-3">
+                    <Users2 className="w-3.5 h-3.5" />
+                    <span>Staff & Users</span>
+                  </div>
                 </button>
+                {currentUser && !currentUser.is_admin && (
+                  <button
+                    onClick={() => handleNavTab('staff-portal')}
+                    className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs ${
+                      activeTab === 'staff-portal' ? 'bg-[#313358] text-white font-medium' : 'text-indigo-300 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <Award className="w-3.5 h-3.5 text-amber-400" />
+                      <span>My Commission ({currentUser.commission_rate}%)</span>
+                    </div>
+                  </button>
+                )}
                 <button
                   onClick={() => handleNavTab('automated-bills')}
-                  className="w-full flex items-center space-x-3 px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-slate-800/50"
+                  className="w-full flex items-center space-x-3 px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5"
                 >
-                  <Repeat className="w-3.5 h-3.5 text-slate-500" />
+                  <Repeat className="w-3.5 h-3.5" />
                   <span>Automated Bills</span>
                 </button>
                 <button
                   onClick={() => handleNavTab('pos-billing')}
-                  className="w-full flex items-center space-x-3 px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-slate-800/50"
+                  className="w-full flex items-center space-x-3 px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5"
                 >
-                  <ScanLine className="w-3.5 h-3.5 text-slate-500" />
+                  <ScanLine className="w-3.5 h-3.5" />
                   <span>POS Billing</span>
+                </button>
+                <a
+                  href="/vsrm-shop.apk"
+                  download="VSRM-Shop.apk"
+                  className="w-full flex items-center space-x-3 px-3 py-1.5 rounded-lg text-xs text-emerald-400 hover:text-emerald-300 hover:bg-white/5"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span>Android App (APK)</span>
+                </a>
+                <button
+                  onClick={onOpenInstallModal}
+                  className="w-full flex items-center space-x-3 px-3 py-1.5 rounded-lg text-xs text-indigo-300 hover:text-white hover:bg-white/5"
+                >
+                  <Monitor className="w-3.5 h-3.5" />
+                  <span>Desktop App (PC)</span>
+                </button>
+                <button
+                  onClick={onOpenLoginModal}
+                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-white/5"
+                >
+                  <span className="truncate">User: {currentUser?.name || 'Admin'}</span>
+                  <span className="text-[10px] text-indigo-400 font-semibold">Switch</span>
                 </button>
               </div>
             )}
@@ -653,93 +671,27 @@ export default function Sidebar({
         </div>
       </div>
 
-      {/* 4. Bottom Pinned Items: User Session, Settings & Security Badges */}
-      <div className="p-3 border-t border-slate-800/80 bg-[#0d131f] space-y-2">
-        {/* User Session Switcher Box */}
-        <div className="p-2 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-between">
-          <div className="flex items-center space-x-2 overflow-hidden min-w-0">
-            <div className={`w-7 h-7 rounded-lg font-bold flex items-center justify-center text-xs text-white shrink-0 ${
-              currentUser?.is_admin 
-                ? 'bg-amber-600' 
-                : ((currentUser?.role || '').toLowerCase().includes('account') ? 'bg-purple-600' : 'bg-indigo-600')
-            }`}>
-              {currentUser?.is_admin ? '👑' : (currentUser?.name?.charAt(0).toUpperCase() || 'U')}
-            </div>
-            <div className="overflow-hidden min-w-0">
-              <div className="text-xs font-bold text-white truncate">{currentUser?.name || 'Admin'}</div>
-              <div className="text-[10px] text-slate-400 truncate">
-                {currentUser?.is_admin ? 'Owner / Admin' : `${currentUser?.role || 'Staff'} • ${currentUser?.staff_code}`}
-              </div>
-            </div>
-          </div>
-          <button
-            onClick={onOpenLoginModal}
-            title="Switch Staff / Login (लॉगिन बदलें)"
-            className="p-1 rounded-md bg-indigo-600/30 hover:bg-indigo-600 text-indigo-300 hover:text-white transition text-[10px] font-bold px-1.5 shrink-0"
-          >
-            स्विच
-          </button>
-        </div>
-
-        {/* Direct Android App Install Button */}
-        <a
-          href="/vsrm-shop.apk"
-          download="VSRM-Shop.apk"
-          title="Direct Download & Install VSRM Shop Android App"
-          className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md text-xs font-bold transition transform hover:scale-[1.02] cursor-pointer"
-        >
-          <div className="flex items-center space-x-2">
-            <Smartphone className="w-4 h-4 text-emerald-200" />
-            <div className="text-left leading-tight">
-              <div className="flex items-center space-x-1 font-extrabold text-[11px]">
-                <span>Android App</span>
-                <span className="bg-white/25 text-[8px] px-1 rounded font-black">APK</span>
-              </div>
-              <div className="text-[9px] text-emerald-100 font-normal">Direct Mobile Install</div>
-            </div>
-          </div>
-          <Download className="w-3.5 h-3.5 text-white" />
-        </a>
-
-        {/* Direct Windows Software & Desktop Shortcut Button */}
+      {/* 4. Bottom Pinned Items: Settings & Security Badges matching myBillBook */}
+      <div className="px-3 py-2.5 border-t border-slate-800/70 bg-[#121625] space-y-2">
         <button
-          onClick={onOpenInstallModal}
-          title="Install Desktop App & Shortcut (कंप्यूटर पर इनस्टॉल करें)"
-          className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-md text-xs font-bold transition transform hover:scale-[1.02] cursor-pointer ring-1 ring-amber-400/50"
-        >
-          <div className="flex items-center space-x-2">
-            <Monitor className="w-4 h-4 text-amber-300" />
-            <div className="text-left leading-tight">
-              <div className="flex items-center space-x-1 font-extrabold text-[11px]">
-                <span className="text-amber-200">Desktop App</span>
-                <span className="bg-amber-400 text-slate-900 text-[8px] px-1 rounded font-black">PC Icon</span>
-              </div>
-              <div className="text-[9px] text-purple-200 font-normal">Install on Windows/PC</div>
-            </div>
-          </div>
-          <Download className="w-3.5 h-3.5 text-white" />
-        </button>
-
-        <button
-          onClick={() => setActiveTab('settings')}
-          className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+          onClick={() => handleNavTab('settings')}
+          className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
             activeTab === 'settings' 
-              ? 'bg-[#232f4b] text-white shadow-xs font-semibold' 
-              : 'hover:bg-slate-800/60 text-slate-300 hover:text-white'
+              ? 'bg-[#313358] text-white font-medium' 
+              : 'hover:bg-white/5 text-slate-300 hover:text-white'
           }`}
         >
           <Settings className="w-4 h-4 text-slate-400" />
           <span>Settings</span>
         </button>
 
-        <div className="flex items-center justify-center space-x-3 text-[10px] text-slate-400 pt-1">
+        <div className="flex items-center justify-center space-x-4 text-[10px] text-slate-400 pt-1 pb-0.5">
           <div className="flex items-center space-x-1">
-            <ShieldCheck className="w-3 h-3 text-emerald-400" />
+            <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
             <span>100% Secure</span>
           </div>
-          <span>•</span>
           <div className="flex items-center space-x-1">
-            <Award className="w-3 h-3 text-blue-400" />
+            <Award className="w-3.5 h-3.5 text-slate-400" />
             <span>ISO Certified</span>
           </div>
         </div>
@@ -771,7 +723,7 @@ export default function Sidebar({
       isOpen={isEditBusinessModalOpen}
       company={companyToEdit || company}
       onClose={() => setIsEditBusinessModalOpen(false)}
-      onUpdated={(updated) => {
+      onUpdated={() => {
         fetchCompanies();
         if (onRefreshCompany) onRefreshCompany();
         if (onRefreshDashboard) onRefreshDashboard();
