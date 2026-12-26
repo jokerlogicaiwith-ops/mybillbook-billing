@@ -644,7 +644,7 @@ export default function Sidebar({
                   <span>POS Billing</span>
                 </button>
                 <a
-                  href="./vsrm-shop.apk"
+                  href="./vsrm-shop.apk?v=2"
                   download="VSRM-Shop.apk"
                   className="w-full flex items-center space-x-3 px-3 py-1.5 rounded-lg text-xs text-emerald-400 hover:text-emerald-300 hover:bg-white/5"
                 >

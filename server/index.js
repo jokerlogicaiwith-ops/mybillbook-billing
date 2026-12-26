@@ -28,6 +28,7 @@ app.get(['/vsrm-shop.apk', '/download-apk', '/download-app', '/app.apk'], (req, 
     if (fs.existsSync(p)) {
       res.setHeader('Content-Type', 'application/vnd.android.package-archive');
       res.setHeader('Content-Disposition', 'attachment; filename="VSRM-Shop.apk"');
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
       return fs.createReadStream(p).pipe(res);
     }
   }
