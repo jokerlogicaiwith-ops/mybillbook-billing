@@ -442,6 +442,75 @@ app.get('/api/parties/:id', (req, res) => {
   }
 });
 
+// Pending / Unpaid Bills for a Party (for Payment In / Payment Out Dues Settlement)
+app.get('/api/parties/:id/unpaid-bills', (req, res) => {
+  try {
+    const companyId = getActiveCompanyId(req);
+    const party = db.prepare('SELECT * FROM parties WHERE id = ?').get(req.params.id);
+    if (!party || (party.company_id && Number(party.company_id) !== companyId)) {
+      return res.status(404).json({ error: 'Party not found' });
+    }
+
+    const paymentType = req.query.type || 'Payment In';
+    const isPaymentOut = paymentType === 'Payment Out';
+    const allTxns = db.prepare('SELECT * FROM transactions WHERE company_id = ?').all(companyId);
+
+    const partyNameLower = (party.name || '').trim().toLowerCase();
+    const partyTxns = allTxns.filter(t =>
+      (t.party_id && Number(t.party_id) === Number(party.id)) ||
+      (!t.party_id && t.party_name && t.party_name.trim().toLowerCase() === partyNameLower)
+    );
+
+    const unpaidBills = partyTxns
+      .filter(t => {
+        const matchesType = isPaymentOut
+          ? (t.type === 'Purchase Bills' || t.type === 'Purchase Invoices')
+          : (t.type === 'Sales Invoices');
+        if (!matchesType) return false;
+        const amt = parseFloat(t.amount) || 0;
+        const paid = parseFloat(t.paid_amount) || 0;
+        const bal = t.balance_due !== undefined && t.balance_due !== null
+          ? parseFloat(t.balance_due)
+          : Math.max(0, amt - paid);
+        return bal > 0.009 || (t.status !== 'Paid' && amt > paid);
+      })
+      .map(t => {
+        const amt = parseFloat(t.amount) || 0;
+        const paid = parseFloat(t.paid_amount) || 0;
+        const bal = t.balance_due !== undefined && t.balance_due !== null
+          ? Math.max(0, parseFloat(t.balance_due))
+          : Math.max(0, amt - paid);
+        return {
+          id: t.id,
+          txn_no: t.txn_no,
+          type: t.type,
+          date: t.date,
+          amount: amt,
+          paid_amount: paid,
+          balance_due: bal,
+          status: t.status || (paid > 0 ? 'Partial' : 'Unpaid'),
+          is_non_gst: Boolean(t.is_non_gst)
+        };
+      })
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.id - b.id);
+
+    const totalBillsDue = unpaidBills.reduce((sum, b) => sum + (b.balance_due || 0), 0);
+    const partyCurrentBal = parseFloat(party.current_balance) || 0;
+    const partyBalanceDue = isPaymentOut
+      ? Math.max(0, -partyCurrentBal)
+      : Math.max(0, partyCurrentBal);
+
+    res.json({
+      party,
+      unpaid_bills: unpaidBills,
+      total_bills_due: parseFloat(totalBillsDue.toFixed(2)),
+      party_balance_due: parseFloat(partyBalanceDue.toFixed(2))
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 4. Items / Inventory APIs
 app.get('/api/items/stats', (req, res) => {
   try {
@@ -1287,13 +1356,15 @@ app.post('/api/transactions', (req, res) => {
       supply_type,
       sub_type,
       is_non_gst,
+      settled_bills, // Optional array of { transaction_id, apply_amount } for Payment In / Out
       items // Array of items
     } = req.body;
 
-    const totalAmt = parseFloat(amount) || 0;
+    const isPaymentTxn = type === 'Payment In' || type === 'Payment Out';
     const paidAmt = parseFloat(paid_amount) || 0;
-    const balanceDue = Math.max(0, totalAmt - paidAmt);
-    const status = balanceDue === 0 ? 'Paid' : (paidAmt > 0 ? 'Partial' : 'Unpaid');
+    const totalAmt = isPaymentTxn ? (parseFloat(amount) || paidAmt) : (parseFloat(amount) || 0);
+    const balanceDue = isPaymentTxn ? 0 : Math.max(0, totalAmt - paidAmt);
+    const status = isPaymentTxn ? 'Paid' : (balanceDue === 0 ? 'Paid' : (paidAmt > 0 ? 'Partial' : 'Unpaid'));
 
     // Salesman attribution
     const finalSalesmanId = salesman_id ? Number(salesman_id) : (staff_id ? Number(staff_id) : null);
@@ -1434,6 +1505,34 @@ app.post('/api/transactions', (req, res) => {
             restockStmt.run(parseFloat(item.quantity) || 0, item.item_id);
           }
         }
+      }
+    }
+
+    // Update linked bills when recording Payment In / Payment Out
+    if (isPaymentTxn && Array.isArray(settled_bills) && settled_bills.length > 0) {
+      for (const entry of settled_bills) {
+        const billId = Number(entry.transaction_id || entry.id);
+        const rawApply = parseFloat(entry.apply_amount) || 0;
+        if (!billId || rawApply <= 0) continue;
+
+        const bill = db.prepare('SELECT * FROM transactions WHERE id = ?').get(billId);
+        if (!bill) continue;
+
+        const billTotal = parseFloat(bill.amount) || 0;
+        const billOldPaid = parseFloat(bill.paid_amount) || 0;
+        const billOldDue = bill.balance_due !== undefined && bill.balance_due !== null
+          ? Math.max(0, parseFloat(bill.balance_due))
+          : Math.max(0, billTotal - billOldPaid);
+
+        const applyAmt = Math.min(rawApply, billOldDue);
+        if (applyAmt <= 0) continue;
+
+        const newPaid = parseFloat((billOldPaid + applyAmt).toFixed(2));
+        const newDue = Math.max(0, parseFloat((billTotal - newPaid).toFixed(2)));
+        const newStatus = newDue <= 0.009 ? 'Paid' : (newPaid > 0 ? 'Partial' : 'Unpaid');
+
+        db.prepare('UPDATE transactions SET paid_amount = ?, balance_due = ?, status = ? WHERE id = ?')
+          .run(newPaid, newDue <= 0.009 ? 0 : newDue, newStatus, bill.id);
       }
     }
 

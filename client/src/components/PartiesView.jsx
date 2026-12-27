@@ -185,12 +185,23 @@ export default function PartiesView({ onOpenInvoiceModal }) {
                     )}
                   </td>
                   <td className="py-3.5 px-4 text-center">
-                    <button
-                      onClick={() => onOpenInvoiceModal(p.type === 'vendor' ? 'Purchase Bills' : 'Sales Invoices')}
-                      className="px-3 py-1 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 rounded text-xs font-semibold transition"
-                    >
-                      + Bill
-                    </button>
+                    <div className="inline-flex items-center space-x-1.5">
+                      {isReceivable && (
+                        <button
+                          onClick={() => onOpenInvoiceModal('Payment In', p.id)}
+                          className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold transition shadow-2xs"
+                          title="Receive pending dues from this customer"
+                        >
+                          ₹ Receive
+                        </button>
+                      )}
+                      <button
+                        onClick={() => onOpenInvoiceModal(p.type === 'vendor' ? 'Purchase Bills' : 'Sales Invoices', p.id)}
+                        className="px-3 py-1 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 rounded text-xs font-semibold transition"
+                      >
+                        + Bill
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );

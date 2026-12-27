@@ -956,6 +956,18 @@ function createJsonDb() {
             }
             return { changes: 0 };
           }
+          if (cleanSql.includes('UPDATE transactions SET paid_amount = ?, balance_due = ?, status = ? WHERE id = ?')) {
+            const [paidAmt, balDue, statusVal, id] = params;
+            const txn = (store.transactions || []).find(t => Number(t.id) === Number(id));
+            if (txn) {
+              txn.paid_amount = Number(paidAmt) || 0;
+              txn.balance_due = Number(balDue) || 0;
+              txn.status = statusVal || (txn.balance_due === 0 ? 'Paid' : 'Partial');
+              saveStore();
+              return { changes: 1 };
+            }
+            return { changes: 0 };
+          }
           if (cleanSql.includes('UPDATE transactions SET eway_bill_no = ?')) {
             const [
               eway_bill_no, eway_bill_date, eway_valid_until, vehicle_no,

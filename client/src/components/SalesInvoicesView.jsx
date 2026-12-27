@@ -801,7 +801,7 @@ export default function SalesInvoicesView({
                             {subTab === 'invoices' && (
                               <button
                                 onClick={() => {
-                                  onOpenInvoiceModal('Payment In');
+                                  onOpenInvoiceModal('Payment In', txn.party_id);
                                   setActionMenuOpenId(null);
                                 }}
                                 className="w-full px-3 py-2 hover:bg-indigo-50 hover:text-indigo-600 flex items-center space-x-2"

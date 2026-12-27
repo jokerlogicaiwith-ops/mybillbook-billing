@@ -6,6 +6,7 @@ export default function CreateInvoiceModal({
   isOpen, 
   onClose, 
   initialType = 'Sales Invoices', 
+  initialPartyId = null,
   editTxnId = null,
   onSuccess,
   currentUser,
@@ -79,6 +80,15 @@ export default function CreateInvoiceModal({
 
   const [loadingEdit, setLoadingEdit] = useState(false);
 
+  // Payment In / Out Dues Settlement State
+  const [unpaidBills, setUnpaidBills] = useState([]);
+  const [loadingDues, setLoadingDues] = useState(false);
+  const [partyBalanceDue, setPartyBalanceDue] = useState(0);
+  const [totalBillsDue, setTotalBillsDue] = useState(0);
+  const [selectedBillAllocations, setSelectedBillAllocations] = useState({});
+
+  const isPaymentMode = txnType === 'Payment In' || txnType === 'Payment Out';
+
   useEffect(() => {
     if (isOpen) {
       fetchParties();
@@ -86,13 +96,17 @@ export default function CreateInvoiceModal({
       fetchStaff();
       setBarcodeQuery('');
       setScanFeedback(null);
+      setUnpaidBills([]);
+      setPartyBalanceDue(0);
+      setTotalBillsDue(0);
+      setSelectedBillAllocations({});
 
       if (editTxnId) {
         loadTransactionForEdit(editTxnId);
       } else {
         setTxnType(initialType);
         generateSuggestedTxnNo(initialType);
-        setSelectedParty('');
+        setSelectedParty(initialPartyId ? String(initialPartyId) : '');
         setCustomPartyName('');
         setPartyPhone('');
         setPartyGstin('');
@@ -101,7 +115,7 @@ export default function CreateInvoiceModal({
         setPartyState('Bihar');
         setPartyPincode('848101');
         setDate(new Date().toISOString().split('T')[0]);
-        setPaymentType('Credit');
+        setPaymentType(initialType === 'Payment In' || initialType === 'Payment Out' ? 'Cash' : 'Credit');
         setPaidAmount(0);
         setNotes('');
         setIsNonGst(false);
@@ -131,12 +145,63 @@ export default function CreateInvoiceModal({
         ]);
       }
 
-      // Auto-focus barcode scanner after modal opens
+      // Auto-focus barcode scanner after modal opens (only for invoice/bill modes)
       setTimeout(() => {
-        if (barcodeInputRef.current) barcodeInputRef.current.focus();
+        if (initialType !== 'Payment In' && initialType !== 'Payment Out' && barcodeInputRef.current) {
+          barcodeInputRef.current.focus();
+        }
       }, 150);
     }
-  }, [isOpen, initialType, editTxnId]);
+  }, [isOpen, initialType, initialPartyId, editTxnId]);
+
+  // Populate party details when opened with initialPartyId
+  useEffect(() => {
+    if (isOpen && !editTxnId && initialPartyId && parties.length > 0) {
+      const party = parties.find(p => Number(p.id) === Number(initialPartyId));
+      if (party) {
+        setSelectedParty(String(party.id));
+        setCustomPartyName(party.name);
+        setPartyPhone(party.phone || '');
+        setPartyGstin(party.gstin || '');
+        setPartyAddress(party.address || '');
+        setPartyCity(party.city || 'SAMASTIPUR');
+        setPartyState(party.state || 'Bihar');
+        setPartyPincode(party.pincode || '848101');
+      }
+    }
+  }, [isOpen, editTxnId, initialPartyId, parties]);
+
+  // Fetch party dues & unpaid bills whenever Payment In/Out + selectedParty changes
+  useEffect(() => {
+    if (!isOpen || !isPaymentMode || !selectedParty) {
+      setUnpaidBills([]);
+      setPartyBalanceDue(0);
+      setTotalBillsDue(0);
+      setSelectedBillAllocations({});
+      return;
+    }
+
+    let cancelled = false;
+    const fetchUnpaidBills = async () => {
+      setLoadingDues(true);
+      try {
+        const res = await fetch(`/api/parties/${selectedParty}/unpaid-bills?type=${encodeURIComponent(txnType)}`);
+        const data = await res.json();
+        if (!cancelled && res.ok) {
+          setUnpaidBills(Array.isArray(data.unpaid_bills) ? data.unpaid_bills : []);
+          setPartyBalanceDue(parseFloat(data.party_balance_due) || 0);
+          setTotalBillsDue(parseFloat(data.total_bills_due) || 0);
+          setSelectedBillAllocations({});
+        }
+      } catch (err) {
+        console.error('Failed to load unpaid bills', err);
+      } finally {
+        if (!cancelled) setLoadingDues(false);
+      }
+    };
+    fetchUnpaidBills();
+    return () => { cancelled = true; };
+  }, [isOpen, isPaymentMode, selectedParty, txnType]);
 
   const loadTransactionForEdit = async (id) => {
     setLoadingEdit(true);
@@ -548,12 +613,83 @@ export default function CreateInvoiceModal({
     setItems(updated);
   };
 
+  const toggleBillSelection = (bill) => {
+    setSelectedBillAllocations(prev => {
+      const next = { ...prev };
+      if (next[bill.id] !== undefined) {
+        delete next[bill.id];
+      } else {
+        next[bill.id] = parseFloat(bill.balance_due) || 0;
+      }
+      const sum = Object.values(next).reduce((s, v) => s + (parseFloat(v) || 0), 0);
+      setPaidAmount(parseFloat(sum.toFixed(2)));
+      return next;
+    });
+  };
+
+  const updateBillAllocation = (bill, rawValue) => {
+    const maxDue = parseFloat(bill.balance_due) || 0;
+    const val = Math.max(0, Math.min(maxDue, parseFloat(rawValue) || 0));
+    setSelectedBillAllocations(prev => {
+      const next = { ...prev, [bill.id]: val };
+      if (val <= 0) delete next[bill.id];
+      const sum = Object.values(next).reduce((s, v) => s + (parseFloat(v) || 0), 0);
+      setPaidAmount(parseFloat(sum.toFixed(2)));
+      return next;
+    });
+  };
+
+  const selectAllUnpaidBills = () => {
+    if (unpaidBills.length === 0) {
+      setPaidAmount(partyBalanceDue);
+      return;
+    }
+    const next = {};
+    let sum = 0;
+    for (const bill of unpaidBills) {
+      const due = parseFloat(bill.balance_due) || 0;
+      if (due > 0) {
+        next[bill.id] = due;
+        sum += due;
+      }
+    }
+    setSelectedBillAllocations(next);
+    setPaidAmount(parseFloat(sum.toFixed(2)));
+  };
+
+  const clearBillSelection = () => {
+    setSelectedBillAllocations({});
+    setPaidAmount(0);
+  };
+
+  const autoAllocateAmount = (rawAmt) => {
+    const targetAmt = Math.max(0, parseFloat(rawAmt) || 0);
+    setPaidAmount(rawAmt);
+    let remaining = targetAmt;
+    const next = {};
+    for (const bill of unpaidBills) {
+      if (remaining <= 0) break;
+      const due = parseFloat(bill.balance_due) || 0;
+      if (due > 0) {
+        const take = Math.min(due, remaining);
+        next[bill.id] = parseFloat(take.toFixed(2));
+        remaining = parseFloat((remaining - take).toFixed(2));
+      }
+    }
+    setSelectedBillAllocations(next);
+  };
+
   // Computations
   const subtotal = items.reduce((sum, item) => sum + (parseFloat(item.quantity || 0) * parseFloat(item.rate || 0)), 0);
   const totalDiscount = items.reduce((sum, item) => sum + (parseFloat(item.discount || 0)), 0);
   const totalTax = items.reduce((sum, item) => sum + (parseFloat(item.tax_amount || 0)), 0);
-  const grandTotal = Math.round(subtotal - totalDiscount + totalTax);
-  const balanceDue = Math.max(0, grandTotal - (parseFloat(paidAmount) || 0));
+  const grandTotal = isPaymentMode
+    ? (parseFloat(paidAmount) || 0)
+    : Math.round(subtotal - totalDiscount + totalTax);
+  const effectiveDuesBase = partyBalanceDue > 0 ? partyBalanceDue : totalBillsDue;
+  const balanceDue = isPaymentMode
+    ? Math.max(0, effectiveDuesBase - (parseFloat(paidAmount) || 0))
+    : Math.max(0, grandTotal - (parseFloat(paidAmount) || 0));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -563,7 +699,14 @@ export default function CreateInvoiceModal({
       return;
     }
 
-    if (items.length === 0 || !items[0].item_name) {
+    const numericPaidAmt = parseFloat(paidAmount) || 0;
+
+    if (isPaymentMode) {
+      if (numericPaidAmt <= 0) {
+        alert('Kripya Received / Paid Amount (₹) enter karein ya upar pending bill select karein!');
+        return;
+      }
+    } else if (items.length === 0 || !items[0].item_name) {
       alert('Kripya kam se kam ek item add karein!');
       return;
     }
@@ -577,6 +720,52 @@ export default function CreateInvoiceModal({
       } else if (selectedAccountantId) {
         currentAccountant = staffList.find(s => s.id === parseInt(selectedAccountantId));
       }
+
+      const settledBillsList = isPaymentMode
+        ? Object.entries(selectedBillAllocations)
+            .map(([id, amt]) => ({ transaction_id: Number(id), apply_amount: parseFloat(amt) || 0 }))
+            .filter(entry => entry.apply_amount > 0)
+        : [];
+
+      const settledBillLabels = settledBillsList.map(entry => {
+        const matched = unpaidBills.find(b => Number(b.id) === entry.transaction_id);
+        return matched ? `${matched.txn_no} (₹${entry.apply_amount})` : `#${entry.transaction_id}`;
+      });
+
+      const paymentReceiptItems = isPaymentMode
+        ? (settledBillsList.length > 0
+            ? settledBillsList.map(entry => {
+                const matched = unpaidBills.find(b => Number(b.id) === entry.transaction_id);
+                return {
+                  item_id: null,
+                  item_name: matched ? `Dues Payment • Bill ${matched.txn_no}` : 'Dues Payment',
+                  hsn_code: '-',
+                  quantity: 1,
+                  unit: 'NOS',
+                  rate: entry.apply_amount,
+                  discount: 0,
+                  tax_rate: 0,
+                  tax_amount: 0,
+                  total: entry.apply_amount
+                };
+              })
+            : [{
+                item_id: null,
+                item_name: 'On-Account Dues Payment Received',
+                hsn_code: '-',
+                quantity: 1,
+                unit: 'NOS',
+                rate: numericPaidAmt,
+                discount: 0,
+                tax_rate: 0,
+                tax_amount: 0,
+                total: numericPaidAmt
+              }])
+        : items;
+
+      const finalNotes = isPaymentMode && !notes.trim() && settledBillLabels.length > 0
+        ? `Payment against: ${settledBillLabels.join(', ')}`
+        : notes;
 
       const payload = {
         txn_no: txnNo,
@@ -605,18 +794,19 @@ export default function CreateInvoiceModal({
         staff_code: currentSalesman ? currentSalesman.staff_code : null,
         staff_name: currentSalesman ? currentSalesman.name : null,
         staff_commission_rate: currentSalesman ? (parseFloat(currentSalesman.commission_rate) || 0) : 0,
-        subtotal: subtotal,
-        discount: totalDiscount,
-        tax_amount: isNonGst ? 0 : totalTax,
-        amount: grandTotal,
-        paid_amount: parseFloat(paidAmount) || 0,
+        subtotal: isPaymentMode ? numericPaidAmt : subtotal,
+        discount: isPaymentMode ? 0 : totalDiscount,
+        tax_amount: (isPaymentMode || isNonGst) ? 0 : totalTax,
+        amount: isPaymentMode ? numericPaidAmt : grandTotal,
+        paid_amount: numericPaidAmt,
         payment_type: paymentType,
-        notes: notes,
-        is_non_gst: isNonGst ? 1 : 0,
+        notes: finalNotes,
+        is_non_gst: (isPaymentMode || isNonGst) ? 1 : 0,
+        settled_bills: settledBillsList,
         // E-Way Bill & Transport Details
-        eway_bill_no: enableEwayBill ? (ewayBillNo.replace(/\s+/g, '') ? ewayBillNo : generateEwayBillNo()) : null,
-        eway_bill_date: enableEwayBill ? `${date} 10:30 AM` : null,
-        eway_valid_until: enableEwayBill ? (() => {
+        eway_bill_no: (!isPaymentMode && enableEwayBill) ? (ewayBillNo.replace(/\s+/g, '') ? ewayBillNo : generateEwayBillNo()) : null,
+        eway_bill_date: (!isPaymentMode && enableEwayBill) ? `${date} 10:30 AM` : null,
+        eway_valid_until: (!isPaymentMode && enableEwayBill) ? (() => {
           const d = new Date(date);
           const dist = parseFloat(approxDistance) || 50;
           const days = Math.max(1, Math.ceil(dist / 200));
@@ -632,7 +822,7 @@ export default function CreateInvoiceModal({
         company_id: company?.id,
         supply_type: supplyType || 'Outward',
         sub_type: subType || 'Supply',
-        items: items
+        items: paymentReceiptItems
       };
 
       const endpoint = editTxnId ? `/api/transactions/${editTxnId}` : '/api/transactions';
@@ -708,7 +898,17 @@ export default function CreateInvoiceModal({
               <button
                 key={t}
                 type="button"
-                onClick={() => { setTxnType(t); generateSuggestedTxnNo(t); }}
+                onClick={() => {
+                  setTxnType(t);
+                  generateSuggestedTxnNo(t);
+                  if (!editTxnId) {
+                    if (t === 'Payment In' || t === 'Payment Out') {
+                      if (paymentType === 'Credit') setPaymentType('Cash');
+                    } else if (paymentType === 'Cash' && paidAmount === 0) {
+                      setPaymentType('Credit');
+                    }
+                  }
+                }}
                 className={`px-2.5 py-1 rounded-md transition text-[11px] ${
                   txnType === t || (t === 'Purchase Invoices' && txnType === 'Purchase Bills') 
                     ? 'bg-indigo-600 text-white shadow-xs font-bold' 
@@ -737,7 +937,7 @@ export default function CreateInvoiceModal({
             className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition shadow-sm flex items-center space-x-1.5 disabled:opacity-50"
           >
             <Check className="w-4 h-4 stroke-[2.5]" />
-            <span>{isSubmitting ? 'Saving...' : 'Save & Generate Invoice'}</span>
+            <span>{isSubmitting ? 'Saving...' : (isPaymentMode ? 'Save Payment Receipt' : 'Save & Generate Invoice')}</span>
           </button>
           <button
             type="button"
@@ -985,7 +1185,8 @@ export default function CreateInvoiceModal({
             </div>
           </div>
 
-          {/* E-Way Bill & Transport Section (ई-वे बिल ऑप्शन) */}
+          {/* E-Way Bill & Transport Section (Hidden in Payment In / Payment Out mode) */}
+          {!isPaymentMode && (
           <div className={`p-4 rounded-xl border transition-all ${
             enableEwayBill 
               ? 'bg-emerald-50/70 border-emerald-300 ring-2 ring-emerald-100 shadow-xs' 
@@ -1157,8 +1358,153 @@ export default function CreateInvoiceModal({
               </div>
             )}
           </div>
+          )}
 
-          {/* Items & Barcode Scanner Section */}
+          {isPaymentMode ? (
+            /* DUES & UNPAID BILLS SETTLEMENT SECTION (for Payment In / Payment Out) */
+            <div className="border border-emerald-200 rounded-xl overflow-hidden shadow-2xs bg-white">
+              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 p-4 border-b border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 flex items-center space-x-2">
+                    <span>💰 {txnType === 'Payment Out' ? 'Vendor Payable Dues & Pending Purchase Bills' : 'Customer Dues & Pending Bills (बकाया बिल चुनें)'}</span>
+                  </h3>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    {selectedParty
+                      ? 'Jitne bills ka payment mila hai unhe tick karein ya neeche direct amount daal kar Auto-Allocate karein.'
+                      : 'Upar se Party / Customer select karte hi unke sabhi pending dues aur bills yahan dikh jaayenge.'}
+                  </p>
+                </div>
+
+                {selectedParty && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="bg-white border border-red-200 px-3 py-1.5 rounded-lg text-right shadow-2xs">
+                      <span className="text-[10px] font-bold uppercase text-slate-500 block">Total Party Dues</span>
+                      <span className="text-sm font-black text-red-600 font-mono">
+                        ₹{effectiveDuesBase.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    {unpaidBills.length > 0 && (
+                      <div className="bg-white border border-amber-200 px-3 py-1.5 rounded-lg text-right shadow-2xs">
+                        <span className="text-[10px] font-bold uppercase text-slate-500 block">Pending Bills ({unpaidBills.length})</span>
+                        <span className="text-sm font-black text-amber-700 font-mono">
+                          ₹{totalBillsDue.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={selectAllUnpaidBills}
+                      disabled={effectiveDuesBase <= 0 && unpaidBills.length === 0}
+                      className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white rounded-lg text-xs font-bold transition shadow-2xs cursor-pointer"
+                    >
+                      ✓ Select Full Dues
+                    </button>
+                    <button
+                      type="button"
+                      onClick={clearBillSelection}
+                      className="px-2.5 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-bold transition cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {!selectedParty ? (
+                <div className="p-8 text-center text-xs text-slate-500">
+                  Kripya upar <span className="font-bold text-slate-800">Party / Customer Name</span> select karein taaki unke pending dues load ho sakein.
+                </div>
+              ) : loadingDues ? (
+                <div className="p-8 text-center text-xs text-slate-500 font-semibold">
+                  Customer ke pending dues load ho rahe hain...
+                </div>
+              ) : unpaidBills.length === 0 ? (
+                <div className="p-6 text-center space-y-2 bg-slate-50/50">
+                  <p className="text-xs font-bold text-slate-700">
+                    {partyBalanceDue > 0
+                      ? `Is party par ₹${partyBalanceDue.toLocaleString('en-IN')} ka Opening / Account Dues baaki hai (koi pending bill item nahi mila).`
+                      : 'Is party ka koi pending/unpaid bill nahi hai.'}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Aap seedha neeche <span className="font-bold text-emerald-700">Amount Received / Paid (₹)</span> box me received amount daal kar receipt save kar sakte hain.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                      <tr>
+                        <th className="py-2.5 px-3 w-10 text-center">
+                          <input
+                            type="checkbox"
+                            checked={unpaidBills.length > 0 && unpaidBills.every(b => (selectedBillAllocations[b.id] || 0) > 0)}
+                            onChange={(e) => e.target.checked ? selectAllUnpaidBills() : clearBillSelection()}
+                            className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          />
+                        </th>
+                        <th className="py-2.5 px-3">Date</th>
+                        <th className="py-2.5 px-3">Bill Number</th>
+                        <th className="py-2.5 px-3 text-right">Bill Total</th>
+                        <th className="py-2.5 px-3 text-right">Already Paid</th>
+                        <th className="py-2.5 px-3 text-right">Balance Due</th>
+                        <th className="py-2.5 px-3 text-center">Status</th>
+                        <th className="py-2.5 px-3 text-right w-40">Pay / Adjust (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {unpaidBills.map((bill) => {
+                        const allocVal = selectedBillAllocations[bill.id];
+                        const isChecked = allocVal !== undefined && allocVal > 0;
+                        return (
+                          <tr
+                            key={bill.id}
+                            onClick={() => toggleBillSelection(bill)}
+                            className={`transition cursor-pointer ${
+                              isChecked ? 'bg-emerald-50/70 hover:bg-emerald-50' : 'hover:bg-slate-50'
+                            }`}
+                          >
+                            <td className="py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => toggleBillSelection(bill)}
+                                className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                              />
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-slate-600">{bill.date}</td>
+                            <td className="py-2.5 px-3 font-mono font-bold text-slate-900">{bill.txn_no}</td>
+                            <td className="py-2.5 px-3 text-right font-mono text-slate-700">₹{bill.amount.toLocaleString('en-IN')}</td>
+                            <td className="py-2.5 px-3 text-right font-mono text-emerald-700">₹{bill.paid_amount.toLocaleString('en-IN')}</td>
+                            <td className="py-2.5 px-3 text-right font-mono font-black text-red-600">₹{bill.balance_due.toLocaleString('en-IN')}</td>
+                            <td className="py-2.5 px-3 text-center">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                bill.status === 'Partial' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'
+                              }`}>
+                                {bill.status}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-right" onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="number"
+                                min="0"
+                                max={bill.balance_due}
+                                step="any"
+                                value={allocVal !== undefined ? allocVal : ''}
+                                placeholder="0"
+                                onChange={(e) => updateBillAllocation(bill, e.target.value)}
+                                className="w-28 border border-slate-300 rounded-lg px-2 py-1 text-right font-mono font-bold text-emerald-700 bg-white focus:ring-2 focus:ring-emerald-500"
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          ) : (
+          /* Items & Barcode Scanner Section */
           <div className="border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
             
             {/* Dedicated Barcode Scanner Bar (myBillBook style auto item detection) */}
@@ -1429,6 +1775,7 @@ export default function CreateInvoiceModal({
               </table>
             </div>
           </div>
+          )}
 
           {/* Payment & Summary Breakdown */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
@@ -1472,19 +1819,36 @@ export default function CreateInvoiceModal({
 
             {/* Calculations Box */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2.5 text-xs">
-              <div className="flex justify-between text-slate-600">
-                <span>{isNonGst ? 'Subtotal (Without GST):' : 'Subtotal (Excl. Tax):'}</span>
-                <span className="font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Discount:</span>
-                <span className="font-semibold text-red-500">- ₹{totalDiscount.toLocaleString('en-IN')}</span>
-              </div>
-              {!isNonGst && (
-                <div className="flex justify-between text-slate-600">
-                  <span>Total GST Tax:</span>
-                  <span className="font-semibold text-blue-600">+ ₹{totalTax.toLocaleString('en-IN')}</span>
-                </div>
+              {isPaymentMode ? (
+                <>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Party Total Pending Dues:</span>
+                    <span className="font-bold text-red-600 font-mono">₹{effectiveDuesBase.toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Selected Bills Settled:</span>
+                    <span className="font-bold text-slate-900">
+                      {Object.values(selectedBillAllocations).filter(v => (parseFloat(v) || 0) > 0).length} Bill(s)
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between text-slate-600">
+                    <span>{isNonGst ? 'Subtotal (Without GST):' : 'Subtotal (Excl. Tax):'}</span>
+                    <span className="font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Discount:</span>
+                    <span className="font-semibold text-red-500">- ₹{totalDiscount.toLocaleString('en-IN')}</span>
+                  </div>
+                  {!isNonGst && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>Total GST Tax:</span>
+                      <span className="font-semibold text-blue-600">+ ₹{totalTax.toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                </>
               )}
 
               {selectedSalesmanId && staffList.find(s => s.id === parseInt(selectedSalesmanId)) && (
@@ -1502,25 +1866,27 @@ export default function CreateInvoiceModal({
               )}
 
               <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-sm font-extrabold text-slate-900">
-                <span>Grand Total:</span>
+                <span>{isPaymentMode ? (txnType === 'Payment Out' ? 'Total Payment Paid:' : 'Total Payment Received:') : 'Grand Total:'}</span>
                 <span className="text-lg text-blue-700">₹{grandTotal.toLocaleString('en-IN')}</span>
               </div>
 
               <div className="pt-2 border-t border-slate-200 grid grid-cols-2 gap-3 items-center">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-0.5">
-                    Amount Received / Paid (₹)
+                    {isPaymentMode ? (txnType === 'Payment Out' ? 'Paid Amount (₹) *' : 'Received Amount (₹) *') : 'Amount Received / Paid (₹)'}
                   </label>
                   <input
                     type="number"
                     step="any"
                     value={paidAmount}
-                    onChange={(e) => setPaidAmount(e.target.value)}
+                    onChange={(e) => isPaymentMode ? autoAllocateAmount(e.target.value) : setPaidAmount(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg p-1.5 font-bold text-right text-emerald-600"
                   />
                 </div>
                 <div className="text-right">
-                  <span className="block text-[11px] font-bold text-slate-500">Balance Due</span>
+                  <span className="block text-[11px] font-bold text-slate-500">
+                    {isPaymentMode ? 'Remaining Dues After Payment' : 'Balance Due'}
+                  </span>
                   <span className="text-base font-extrabold text-red-600">
                     ₹{balanceDue.toLocaleString('en-IN')}
                   </span>
@@ -1548,7 +1914,7 @@ export default function CreateInvoiceModal({
                   ? 'Loading Bill...'
                   : isSubmitting
                     ? (editTxnId ? 'Updating...' : 'Saving...')
-                    : (editTxnId ? 'Update & Save Bill' : 'Save & Generate Invoice')}
+                    : (editTxnId ? 'Update & Save Bill' : (isPaymentMode ? 'Save Payment Receipt' : 'Save & Generate Invoice'))}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>

@@ -52,6 +52,7 @@ export default function App() {
   // Modals
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [invoiceModalType, setInvoiceModalType] = useState('Sales Invoices');
+  const [invoiceModalPartyId, setInvoiceModalPartyId] = useState(null);
   const [editingTxnId, setEditingTxnId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
@@ -130,8 +131,9 @@ export default function App() {
     }
   };
 
-  const handleOpenInvoiceModal = (type = 'Sales Invoices') => {
+  const handleOpenInvoiceModal = (type = 'Sales Invoices', partyId = null) => {
     setEditingTxnId(null);
+    setInvoiceModalPartyId(partyId || null);
     if (type === 'Purchase Bills' || type === 'Purchase Invoices' || type === 'Purchase Orders' || type === 'Payment Out' || type === 'Purchase Return' || type === 'Debit Note') {
       setActiveTab('purchases');
       setPurchasesSubTab('create');
@@ -224,7 +226,11 @@ export default function App() {
         <CreateInvoiceModal 
           isOpen={isInvoiceModalOpen}
           initialType={invoiceModalType}
-          onClose={() => setIsInvoiceModalOpen(false)}
+          initialPartyId={invoiceModalPartyId}
+          onClose={() => {
+            setIsInvoiceModalOpen(false);
+            setInvoiceModalPartyId(null);
+          }}
           onSuccess={handleInvoiceSuccess}
           currentUser={currentUser}
           company={company}
@@ -444,9 +450,11 @@ export default function App() {
       <CreateInvoiceModal 
         isOpen={isInvoiceModalOpen}
         initialType={invoiceModalType}
+        initialPartyId={invoiceModalPartyId}
         editTxnId={editingTxnId}
         onClose={() => {
           setIsInvoiceModalOpen(false);
+          setInvoiceModalPartyId(null);
           setEditingTxnId(null);
         }}
         onSuccess={handleInvoiceSuccess}

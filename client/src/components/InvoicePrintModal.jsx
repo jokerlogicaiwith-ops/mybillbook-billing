@@ -1118,7 +1118,11 @@ function A4GSTInvoiceLayout({
               ? 'DELIVERY NOTE'
               : copyType === 'packing_slip'
                 ? 'PACKING SLIP'
-                : (isNonGst ? 'BILL OF SUPPLY' : 'TAX INVOICE')}
+                : invoice.type === 'Payment In'
+                  ? 'PAYMENT RECEIPT'
+                  : invoice.type === 'Payment Out'
+                    ? 'PAYMENT VOUCHER'
+                    : (isNonGst ? 'BILL OF SUPPLY' : 'TAX INVOICE')}
           </h2>
         </div>
 
@@ -1802,7 +1806,7 @@ function POSReceiptLayout({
       {/* Bill & Customer Metadata */}
       <div className="space-y-0.5 text-[9.5px]">
         <div className="flex justify-between gap-2">
-          <span>{isNonGst ? 'BILL OF SUPPLY:' : 'TAX INVOICE:'}</span>
+          <span>{invoice.type === 'Payment In' ? 'PAYMENT RECEIPT:' : invoice.type === 'Payment Out' ? 'PAYMENT VOUCHER:' : (isNonGst ? 'BILL OF SUPPLY:' : 'TAX INVOICE:')}</span>
           <span className="font-bold text-right">{invoice.txn_no}</span>
         </div>
         <div className="flex justify-between gap-2">
