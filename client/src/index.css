@@ -87,6 +87,14 @@
     box-sizing: border-box !important;
   }
 
+  .pos-print-sheet {
+    width: 100% !important;
+    padding: 3.5mm 4mm !important;
+    margin: 0 auto !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+  }
+
   .print-page-break-avoid {
     page-break-inside: avoid !important;
     break-inside: avoid !important;

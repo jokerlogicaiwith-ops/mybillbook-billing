@@ -256,8 +256,36 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
     }
   };
 
+  // Keep @page print rules synced with active format (works for both Print button & Cmd+P)
+  useEffect(() => {
+    if (!isOpen) return;
+    let styleEl = document.getElementById('dynamic-print-style');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'dynamic-print-style';
+      document.head.appendChild(styleEl);
+    }
+
+    if (printFormat === 'a4') {
+      styleEl.innerHTML = `
+        @page {
+          size: A4 portrait;
+          margin: 0;
+        }
+      `;
+    } else {
+      styleEl.innerHTML = `
+        @page {
+          size: ${posPaperWidth} 297mm;
+          margin: 0;
+        }
+      `;
+    }
+  }, [isOpen, printFormat, posPaperWidth]);
+
   const executePrint = (format = printFormat, width = posPaperWidth) => {
     setPrintFormat(format);
+    const activeWidth = width || posPaperWidth;
     if (width) setPosPaperWidth(width);
 
     // Dynamic @page styling to ensure exact sizing for A4 or POS Thermal roll
@@ -278,8 +306,8 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
     } else {
       styleEl.innerHTML = `
         @page {
-          size: ${width} auto;
-          margin: 2mm 3mm;
+          size: ${activeWidth} 297mm;
+          margin: 0;
         }
       `;
     }
@@ -932,7 +960,10 @@ export default function InvoicePrintModal({ isOpen, onClose, txnId }) {
             ))}
           </div>
         ) : (
-          <div className="print-page-break-avoid w-full bg-white text-slate-900 font-mono p-0 m-0">
+          <div
+            className="pos-print-sheet print-page-break-avoid bg-white text-slate-900 font-mono"
+            style={{ maxWidth: posPaperWidth }}
+          >
             <POSReceiptLayout 
               invoice={invoice} 
               qrCodeUrl={qrCodeUrl} 
@@ -1018,7 +1049,9 @@ function A4GSTInvoiceLayout({
   const partyStateCode = getStateCode(party.gstin);
   const useFixedFullPageHeight = isPrintView && items.length <= 14;
   const paidAmt = parseFloat(invoice.paid_amount) || 0;
-  const balanceDue = parseFloat(invoice.balance_due) || 0;
+  const balanceDue = isNonGst
+    ? Math.max(0, grandTotal - paidAmt)
+    : (parseFloat(invoice.balance_due) || 0);
 
   return (
     <div
@@ -1730,29 +1763,34 @@ function POSReceiptLayout({
   const resolvedSalesmanCode = salesmanCode || invoice.salesman_code || invoice.staff_code || 'STF-101';
   const resolvedAccountantName = accountantName || invoice.accountant_name || '';
   const resolvedAccountantCode = accountantCode || invoice.accountant_code || '';
+  const posGrandTotal = isNonGst ? (parseFloat(invoice.subtotal ?? invoice.amount) || 0) : (parseFloat(invoice.amount) || 0);
+  const posPaid = parseFloat(invoice.paid_amount) || 0;
+  const posBalanceDue = isNonGst
+    ? Math.max(0, posGrandTotal - posPaid)
+    : (parseFloat(invoice.balance_due) || 0);
 
   return (
-    <div className={`bg-white text-slate-950 font-mono leading-tight ${
-      isPrintView ? 'p-1' : 'p-3'
-    } ${is58 ? 'text-[10px]' : 'text-xs'}`}>
+    <div className={`bg-white text-slate-950 font-mono leading-tight w-full ${
+      isPrintView ? 'p-0.5' : 'p-3'
+    } ${is58 ? 'text-[9.5px]' : 'text-[11px]'}`}>
       
       {/* POS Store Header */}
-      <div className="text-center pb-2">
+      <div className="text-center pb-1.5">
         {company.logo_url && (
           <img 
             src={company.logo_url} 
             alt="Logo" 
-            className="max-h-10 max-w-[120px] object-contain mx-auto mb-1 filter grayscale" 
+            className="max-h-10 max-w-[110px] object-contain mx-auto mb-1 filter grayscale" 
           />
         )}
         <h2 className={`font-black uppercase tracking-tight ${is58 ? 'text-sm' : 'text-base'}`}>
           {company.name || 'Business'}
         </h2>
         {company.tagline && (
-          <p className="text-[9px] text-slate-700">{company.tagline}</p>
+          <p className="text-[8.5px] text-slate-700">{company.tagline}</p>
         )}
-        <p className="text-[10px] text-slate-800 mt-0.5">{company.address || ''}</p>
-        {company.phone && <p className="text-[10px] font-bold">Ph: {company.phone}</p>}
+        <p className="text-[9.5px] text-slate-800 mt-0.5">{company.address || ''}</p>
+        {company.phone && <p className="text-[9.5px] font-bold">Ph: {company.phone}</p>}
         {!isNonGst && company.gstin && (
           <p className="text-[9px] font-semibold">GSTIN: {company.gstin}</p>
         )}
@@ -1762,37 +1800,37 @@ function POSReceiptLayout({
       <div className="border-b border-dashed border-slate-800 my-1.5" />
 
       {/* Bill & Customer Metadata */}
-      <div className="space-y-0.5 text-[10px]">
-        <div className="flex justify-between">
+      <div className="space-y-0.5 text-[9.5px]">
+        <div className="flex justify-between gap-2">
           <span>{isNonGst ? 'BILL OF SUPPLY:' : 'TAX INVOICE:'}</span>
-          <span className="font-bold">{invoice.txn_no}</span>
+          <span className="font-bold text-right">{invoice.txn_no}</span>
         </div>
-        <div className="flex justify-between">
+        <div className="flex justify-between gap-2">
           <span>Date:</span>
           <span>{invoice.date}</span>
         </div>
-        <div className="flex justify-between">
+        <div className="flex justify-between gap-2">
           <span>Mode:</span>
           <span className="font-bold uppercase">{invoice.payment_type || 'Credit'}</span>
         </div>
-        <div className="flex justify-between items-center text-[9px] py-0.5 border-b border-dashed border-slate-300">
+        <div className="flex justify-between items-center gap-2 text-[9px] py-0.5 border-b border-dashed border-slate-300">
           <span className="text-slate-700">Salesman:</span>
-          <span className="font-bold">
+          <span className="font-bold text-right">
             {resolvedSalesmanName} {resolvedSalesmanCode ? `(${resolvedSalesmanCode})` : ''}
           </span>
         </div>
         {resolvedAccountantName && (
-          <div className="flex justify-between items-center text-[8.5px] py-0.5 border-b border-dashed border-slate-300 text-slate-600">
+          <div className="flex justify-between items-center gap-2 text-[8.5px] py-0.5 border-b border-dashed border-slate-300 text-slate-600">
             <span>Billed By:</span>
-            <span>{resolvedAccountantName} {resolvedAccountantCode ? `(${resolvedAccountantCode})` : ''}</span>
+            <span className="text-right">{resolvedAccountantName} {resolvedAccountantCode ? `(${resolvedAccountantCode})` : ''}</span>
           </div>
         )}
-        <div className="flex justify-between pt-0.5">
+        <div className="flex justify-between gap-2 pt-0.5">
           <span>Customer:</span>
-          <span className="font-bold truncate max-w-[150px]">{invoice.party_name}</span>
+          <span className="font-bold truncate max-w-[145px] text-right">{invoice.party_name}</span>
         </div>
         {party.phone && (
-          <div className="flex justify-between text-[9px] text-slate-600">
+          <div className="flex justify-between gap-2 text-[9px] text-slate-600">
             <span>Cust Phone:</span>
             <span>{party.phone}</span>
           </div>
@@ -1803,7 +1841,7 @@ function POSReceiptLayout({
       <div className="border-b border-dashed border-slate-800 my-1.5" />
 
       {/* Items Header */}
-      <div className="font-bold flex justify-between text-[10px] pb-1 border-b border-slate-400">
+      <div className="font-bold flex justify-between text-[9.5px] pb-1 border-b border-slate-400">
         <span>ITEM</span>
         <span>QTY x RATE</span>
         <span className="text-right">TOTAL</span>
@@ -1816,8 +1854,8 @@ function POSReceiptLayout({
             ? Math.max(0, (parseFloat(it.quantity) || 1) * (parseFloat(it.rate) || 0) - (parseFloat(it.discount) || 0))
             : it.total;
           return (
-            <div key={it.id || idx} className="text-[10px]">
-              <div className="font-semibold text-slate-900">{it.item_name}</div>
+            <div key={it.id || idx} className="text-[9.5px]">
+              <div className="font-semibold text-slate-900 break-words">{it.item_name}</div>
               <div className="flex justify-between text-slate-600 text-[9px]">
                 <span>{it.quantity} {it.unit || 'PCS'} @ ₹{it.rate}{!isNonGst ? ` (${it.tax_rate || 0}%)` : ''}</span>
                 <span className="font-bold text-slate-950 font-mono">₹{lineTotal?.toLocaleString('en-IN')}</span>
@@ -1831,7 +1869,7 @@ function POSReceiptLayout({
       <div className="border-b border-dashed border-slate-800 my-1.5" />
 
       {/* Financials & Tax */}
-      <div className="space-y-0.5 text-[10px]">
+      <div className="space-y-0.5 text-[9.5px]">
         <div className="flex justify-between">
           <span>Subtotal:</span>
           <span className="font-mono">₹{invoice.subtotal?.toLocaleString('en-IN')}</span>
@@ -1850,25 +1888,25 @@ function POSReceiptLayout({
         )}
         <div className="flex justify-between font-black text-xs pt-1 border-t border-slate-800">
           <span>GRAND TOTAL:</span>
-          <span className="font-mono">₹{(isNonGst ? (invoice.subtotal ?? invoice.amount) : invoice.amount)?.toLocaleString('en-IN')}</span>
+          <span className="font-mono">₹{posGrandTotal.toLocaleString('en-IN')}</span>
         </div>
-        <div className="flex justify-between text-[10px] text-emerald-800 font-semibold">
+        <div className="flex justify-between text-[9.5px] text-emerald-800 font-semibold">
           <span>Paid:</span>
-          <span className="font-mono">₹{invoice.paid_amount?.toLocaleString('en-IN') || 0}</span>
+          <span className="font-mono">₹{posPaid.toLocaleString('en-IN')}</span>
         </div>
-        {invoice.balance_due > 0 && (
-          <div className="flex justify-between text-[10px] font-bold text-red-700">
+        {posBalanceDue > 0 && (
+          <div className="flex justify-between text-[9.5px] font-bold text-red-700">
             <span>Balance Due:</span>
-            <span className="font-mono">₹{invoice.balance_due?.toLocaleString('en-IN')}</span>
+            <span className="font-mono">₹{posBalanceDue.toLocaleString('en-IN')}</span>
           </div>
         )}
       </div>
 
       {/* QR Code if Balance or Amount > 0 */}
       {qrCodeUrl && (
-        <div className="text-center pt-2 pb-1 border-t border-dashed border-slate-800 mt-2">
+        <div className="text-center pt-1.5 pb-1 border-t border-dashed border-slate-800 mt-1.5">
           <p className="text-[8px] font-bold uppercase tracking-wider mb-1">Scan & Pay via UPI</p>
-          <img src={qrCodeUrl} alt="UPI QR" className="w-24 h-24 mx-auto border border-black p-0.5" />
+          <img src={qrCodeUrl} alt="UPI QR" className="w-20 h-20 mx-auto border border-black p-0.5" />
           <p className="text-[8px] text-slate-700 font-mono mt-0.5">{company.upi_id || (company.phone ? `${company.phone}@upi` : '')}</p>
         </div>
       )}

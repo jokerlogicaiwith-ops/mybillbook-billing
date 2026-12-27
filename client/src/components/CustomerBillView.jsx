@@ -52,7 +52,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
     if (format === 'a4') {
       styleEl.innerHTML = `@page { size: A4 portrait; margin: 0; }`;
     } else {
-      styleEl.innerHTML = `@page { size: 80mm auto; margin: 2mm 3mm; }`;
+      styleEl.innerHTML = `@page { size: 80mm 297mm; margin: 0; }`;
     }
 
     setTimeout(() => {
@@ -536,7 +536,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
             </div>
           </div>
         ) : (
-          <div className="print-page-break-avoid w-full bg-white text-slate-950 font-mono p-1 text-xs leading-tight">
+          <div className="pos-print-sheet print-page-break-avoid bg-white text-slate-950 font-mono text-xs leading-tight" style={{ maxWidth: '80mm' }}>
             <div className="text-center pb-2">
               <h2 className="font-black uppercase text-base">{bill.company?.name || 'Business'}</h2>
               <p className="text-[10px] text-slate-700">{bill.company?.address || 'Samastipur, Bihar'}</p>
