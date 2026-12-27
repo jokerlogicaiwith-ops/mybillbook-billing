@@ -134,7 +134,7 @@ export default function App() {
   const handleOpenInvoiceModal = (type = 'Sales Invoices', partyId = null) => {
     setEditingTxnId(null);
     setInvoiceModalPartyId(partyId || null);
-    if (type === 'Purchase Bills' || type === 'Purchase Invoices' || type === 'Purchase Orders' || type === 'Payment Out' || type === 'Purchase Return' || type === 'Debit Note') {
+    if (type === 'Purchase Bills' || type === 'Purchase Invoices' || type === 'Purchase Orders' || type === 'Purchase Return' || type === 'Debit Note') {
       setActiveTab('purchases');
       setPurchasesSubTab('create');
       return;

@@ -965,9 +965,19 @@ export default function CreateInvoiceModal({
                   className="w-full text-xs font-medium border border-slate-300 rounded-lg p-2.5 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
                 >
                   <option value="">-- Select Existing Party or Enter Below --</option>
-                  {parties.map(p => (
-                    <option key={p.id} value={p.id}>{p.name} {p.phone ? `(${p.phone})` : ''}</option>
-                  ))}
+                  {parties.map(p => {
+                    const bal = parseFloat(p.current_balance) || 0;
+                    const balLabel = bal > 0
+                      ? ` • Receivable: ₹${bal.toLocaleString('en-IN')}`
+                      : bal < 0
+                        ? ` • Payable: ₹${Math.abs(bal).toLocaleString('en-IN')}`
+                        : '';
+                    return (
+                      <option key={p.id} value={p.id}>
+                        {p.name} {p.phone ? `(${p.phone})` : ''}{balLabel}
+                      </option>
+                    );
+                  })}
                 </select>
 
                 {!selectedParty && (

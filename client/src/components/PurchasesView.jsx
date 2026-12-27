@@ -396,9 +396,15 @@ export default function PurchasesView({
           </div>
         </div>
 
-        {/* Primary Action Button: Create Purchase Invoice */}
+        {/* Primary Action Button: Create Purchase Invoice / Record Payment Out */}
         <button
-          onClick={() => setIsCreating(true)}
+          onClick={() => {
+            if (subTab === 'payment-out' && onOpenInvoiceModal) {
+              onOpenInvoiceModal('Payment Out');
+            } else {
+              setIsCreating(true);
+            }
+          }}
           className="px-4 py-2.5 bg-[#5c5be5] hover:bg-[#4f46e5] text-white rounded-lg text-xs font-semibold shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer"
         >
           <span>{getCreateButtonLabel()}</span>
@@ -522,6 +528,18 @@ export default function PurchasesView({
                               <Edit3 className="w-3.5 h-3.5 text-indigo-600" />
                               <span>Update Bill</span>
                             </button>
+                            {subTab === 'invoices' && onOpenInvoiceModal && (
+                              <button
+                                onClick={() => {
+                                  setActionMenuOpenId(null);
+                                  onOpenInvoiceModal('Payment Out', t.party_id);
+                                }}
+                                className="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-700 font-semibold flex items-center space-x-2"
+                              >
+                                <Receipt className="w-3.5 h-3.5 text-rose-600" />
+                                <span>Pay Vendor Dues</span>
+                              </button>
+                            )}
                             <button
                               onClick={(e) => handleDeleteTxn(t.id, e)}
                               className="w-full text-left px-3 py-1.5 hover:bg-red-50 text-red-600 flex items-center space-x-2"

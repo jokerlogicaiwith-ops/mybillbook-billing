@@ -195,6 +195,15 @@ export default function PartiesView({ onOpenInvoiceModal }) {
                           ₹ Receive
                         </button>
                       )}
+                      {isPayable && (
+                        <button
+                          onClick={() => onOpenInvoiceModal('Payment Out', p.id)}
+                          className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-bold transition shadow-2xs"
+                          title="Pay pending dues to this vendor / supplier"
+                        >
+                          ₹ Pay
+                        </button>
+                      )}
                       <button
                         onClick={() => onOpenInvoiceModal(p.type === 'vendor' ? 'Purchase Bills' : 'Sales Invoices', p.id)}
                         className="px-3 py-1 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 rounded text-xs font-semibold transition"
