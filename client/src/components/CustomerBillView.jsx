@@ -50,7 +50,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
     }
 
     if (format === 'a4') {
-      styleEl.innerHTML = `@page { size: A4 portrait; margin: 6mm 8mm; }`;
+      styleEl.innerHTML = `@page { size: A4 portrait; margin: 0; }`;
     } else {
       styleEl.innerHTML = `@page { size: 80mm auto; margin: 2mm 3mm; }`;
     }
@@ -364,7 +364,11 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
       {/* Dedicated Print Portal */}
       {printRoot && bill && createPortal(
         printFormat === 'a4' ? (
-          <div className="print-page-break-avoid w-full bg-white text-slate-900 font-sans p-6 max-h-[275mm] overflow-hidden">
+          <div className="a4-print-sheet print-page-break-avoid w-full bg-white text-slate-900 font-sans">
+            <div className="border-[1.5px] border-slate-900 flex flex-col min-h-[282mm]">
+            <div className="h-1.5 w-full bg-slate-900 shrink-0" />
+            <div className="p-5 flex-1 flex flex-col justify-between">
+            <div>
             {/* Header */}
             <div className="border-b-2 border-slate-900 pb-3 flex justify-between items-start">
               <div className="flex items-start space-x-3">
@@ -430,7 +434,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
             </div>
 
             {/* Items Table */}
-            <div className="py-2.5">
+            <div className="py-2.5 flex-1">
               <table className="w-full text-left text-[11px] border border-slate-300">
                 <thead className="bg-slate-100 text-slate-900 font-bold border-b border-slate-300">
                   <tr>
@@ -465,6 +469,7 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
               </table>
             </div>
 
+            </div>
             {/* UPI QR & Totals */}
             <div className="py-2 grid grid-cols-12 gap-3 border-t border-slate-300">
               <div className="col-span-7 flex space-x-3 items-center bg-slate-50 p-2 rounded border border-slate-200">
@@ -526,6 +531,8 @@ export default function CustomerBillView({ identifier, onBackToApp }) {
                   )}
                 </div>
               </div>
+            </div>
+            </div>
             </div>
           </div>
         ) : (
